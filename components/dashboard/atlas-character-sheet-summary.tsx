@@ -57,17 +57,19 @@ export function AtlasCharacterSheetSummary({
   playerId,
   pseudo,
   canReview,
-  classTransfer,
 }: {
   sheet: CharacterSheetSummaryData | null;
   playerId: string;
   pseudo?: string;
   canReview: boolean;
-  classTransfer?: React.ReactNode;
   rpTracking?: { conversationId: string; isPending: boolean } | null;
   chapterCount?: number;
 }) {
   const isValidated = sheet?.reviewStatus === CharacterSheetStatus.VALIDATED;
+  const historicalClass =
+    sheet?.status !== CharacterStatus.ACTIVE
+      ? CHARACTER_CLASSES.find((item) => item.id === sheet?.assignedClass)
+      : undefined;
 
   return (
     <Card className="flex flex-col gap-5">
@@ -116,7 +118,7 @@ export function AtlasCharacterSheetSummary({
               ))}
             </div>
 
-            {(sheet.primaryClass || sheet.assignedClass) && (
+            {(sheet.primaryClass || historicalClass) && (
               <div className="border-border/50 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                 {sheet.primaryClass ? (
                   <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -152,25 +154,15 @@ export function AtlasCharacterSheetSummary({
                   </div>
                 ) : null}
 
-                {sheet.assignedClass &&
-                  (() => {
-                    const assignedDef = CHARACTER_CLASSES.find((c) => c.id === sheet.assignedClass);
-                    if (!assignedDef) return null;
-                    const IconComponent = assignedDef.icon;
-                    return (
-                      <div className="flex flex-wrap items-start gap-2">
-                        <span className="text-muted-foreground text-xs">Classe attribuée :</span>
-                        <Badge
-                          variant="secondary"
-                          className="border-primary/40 bg-primary/10 text-primary gap-1.5 px-2.5 py-1 text-xs font-medium"
-                        >
-                          <IconComponent size={14} className="shrink-0" />
-                          {assignedDef.singularLabel}
-                        </Badge>
-                        {classTransfer}
-                      </div>
-                    );
-                  })()}
+                {historicalClass && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">Classe de ce personnage</span>
+                    <Badge variant="secondary">
+                      <historicalClass.icon size={14} />
+                      {historicalClass.singularLabel}
+                    </Badge>
+                  </div>
+                )}
               </div>
             )}
           </div>
