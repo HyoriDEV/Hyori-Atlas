@@ -57,11 +57,13 @@ export function AtlasCharacterSheetSummary({
   playerId,
   pseudo,
   canReview,
+  classTransfer,
 }: {
   sheet: CharacterSheetSummaryData | null;
   playerId: string;
   pseudo?: string;
   canReview: boolean;
+  classTransfer?: React.ReactNode;
   rpTracking?: { conversationId: string; isPending: boolean } | null;
   chapterCount?: number;
 }) {
@@ -156,7 +158,7 @@ export function AtlasCharacterSheetSummary({
                     if (!assignedDef) return null;
                     const IconComponent = assignedDef.icon;
                     return (
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-start gap-2">
                         <span className="text-muted-foreground text-xs">Classe attribuée :</span>
                         <Badge
                           variant="secondary"
@@ -165,6 +167,7 @@ export function AtlasCharacterSheetSummary({
                           <IconComponent size={14} className="shrink-0" />
                           {assignedDef.singularLabel}
                         </Badge>
+                        {classTransfer}
                       </div>
                     );
                   })()}
