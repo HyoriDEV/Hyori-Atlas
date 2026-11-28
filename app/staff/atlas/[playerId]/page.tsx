@@ -62,6 +62,7 @@ import { AtlasPromoteButton } from "@/components/dashboard/atlas-promote-button"
 import { AtlasRejectWhitelistButton } from "@/components/dashboard/atlas-reject-whitelist-button";
 import { AtlasTransferDiscordButton } from "@/components/dashboard/atlas-transfer-discord-button";
 import { AtlasCharacterSheetSummary } from "@/components/dashboard/atlas-character-sheet-summary";
+import { AtlasClassTransfer } from "@/components/dashboard/atlas-class-transfer";
 import { AtlasCharacterTabs } from "@/components/dashboard/atlas-character-tabs";
 import { AtlasCreateCharacterDialog } from "@/components/dashboard/atlas-create-character-dialog";
 import { AtlasPlayerGroupCard } from "@/components/dashboard/atlas-player-group-card";
@@ -135,6 +136,18 @@ export default async function AtlasPlayerPage({
           characterSheets: {
             orderBy: { createdAt: "desc" },
             include: {
+              classTransfers: {
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: {
+                  id: true,
+                  toClass: true,
+                  error: true,
+                  dmUncertain: true,
+                  finishedAt: true,
+                  supersededAt: true,
+                },
+              },
               primaryClass: true,
               primaryRole: true,
               secondaryClass: true,
@@ -246,6 +259,11 @@ export default async function AtlasPlayerPage({
   const canSanction = isAdmin && player.role === Role.PLAYER;
   const canRevokeWhitelist =
     canManageWhitelist && player.registrationStatus === RegistrationStatus.WHITELISTED;
+  const latestTransfer = sheet?.classTransfers[0];
+  const currentTransfer =
+    latestTransfer?.toClass === sheet?.assignedClass && !latestTransfer?.supersededAt
+      ? latestTransfer
+      : undefined;
 
   const now = new Date();
   const sanctionHistory: AtlasSanctionHistoryItem[] = sanctions.map((sanction) => {
@@ -543,6 +561,16 @@ export default async function AtlasPlayerPage({
 
           <AtlasCharacterSheetSummary
             sheet={sheet}
+            classTransfer={
+              canRevokeWhitelist && sheet?.id === activeSheet?.id && sheet?.assignedClass ? (
+                <AtlasClassTransfer
+                  playerId={player.id}
+                  sheetId={sheet.id}
+                  assignedClass={sheet.assignedClass}
+                  operation={currentTransfer}
+                />
+              ) : undefined
+            }
             playerId={player.id}
             pseudo={playerName}
             canReview={canReviewSheet}

@@ -430,7 +430,29 @@ model CharacterSheet {
   @@index([overrideClassId])
   @@index([overrideRoleId])
   @@index([distributionProcessed])
+  classTransfers ClassTransfer[]
+
   @@map("character_sheets")
+}
+
+model ClassTransfer {
+  id             String         @id @default(cuid())
+  sheetId        String
+  sheet          CharacterSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  actorId        String
+  fromClass      CharacterClass
+  toClass        CharacterClass
+  discordId      String?
+  completedSteps String[]       @default([])
+  error          String?
+  dmUncertain    Boolean        @default(false)
+  leaseUntil     DateTime?
+  finishedAt     DateTime?
+  supersededAt   DateTime?
+  createdAt      DateTime       @default(now())
+
+  @@index([sheetId, createdAt])
+  @@map("class_transfers")
 }
 
 model CharacterSheetComment {
