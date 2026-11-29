@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ChatCircle } from "@phosphor-icons/react/dist/ssr";
@@ -68,6 +67,7 @@ import { UnreadDot } from "@/components/ui/unread-dot";
 import { ViewTabs } from "@/components/dashboard/view-tabs";
 import { RpTrackingFilters } from "@/components/staff/rp-tracking/rp-tracking-filters";
 import { MarkHandledButton } from "@/components/staff/rp-tracking/mark-handled-button";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 
 const DEFAULT_PAGE_SIZE = 10;
 const LAST_MESSAGE_PREVIEW_LENGTH = 52;
@@ -432,6 +432,7 @@ export default async function RpTrackingStaffListPage(props: {
               ) : (
                 pagePlayers.map((player) => {
                   const context = contexts.get(player.playerId);
+                  const trackingHref = `/staff/rp-tracking/${player.playerId}`;
                   const lastMessage = player.conversationId
                     ? lastMessages.get(player.conversationId)
                     : undefined;
@@ -455,19 +456,12 @@ export default async function RpTrackingStaffListPage(props: {
                   const writing = context?.writing;
 
                   return (
-                    <TicketTableRow
-                      key={player.playerId}
-                      href={`/staff/rp-tracking/${player.playerId}`}
-                    >
+                    <TicketTableRow key={player.playerId} href={trackingHref}>
                       <TableCell className="relative py-3 pl-6">
                         {isPending && (
                           <UnreadDot placement="table" title="Réponse du staff attendue" />
                         )}
-                        <Link
-                          href={`/staff/atlas/${player.playerId}`}
-                          className="inline-flex items-center gap-2 transition-opacity hover:opacity-80"
-                          title={`Voir la fiche Atlas de ${player.playerName}`}
-                        >
+                        <div className="inline-flex items-center gap-2">
                           {player.minecraftUsername ? (
                             <SkinHead size="sm" username={player.minecraftUsername} />
                           ) : (
@@ -482,15 +476,14 @@ export default async function RpTrackingStaffListPage(props: {
                             </Avatar>
                           )}
                           <span className="flex min-w-0 flex-col">
-                            <span
-                              className={cn(
-                                "hover:underline",
-                                isPending ? "font-semibold" : "font-medium"
-                              )}
+                            <PlayerPreviewLink
+                              href={trackingHref}
+                              preview={context?.character ?? null}
+                              className={isPending ? "font-semibold" : "font-medium"}
                             >
                               {player.playerName}
-                            </span>
-                            {context?.character && (
+                            </PlayerPreviewLink>
+                            {context?.character?.name && (
                               <span className="text-muted-foreground truncate text-xs">
                                 {context.character.name}
                                 {context.character.className
@@ -499,7 +492,7 @@ export default async function RpTrackingStaffListPage(props: {
                               </span>
                             )}
                           </span>
-                        </Link>
+                        </div>
                       </TableCell>
                       <TableCell>
                         {player.isHandledWithoutReply ? (

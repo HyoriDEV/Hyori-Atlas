@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
+import { serializeStaffPlayerPreview } from "@/lib/staff-player-preview";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/dal";
@@ -296,20 +298,27 @@ export default async function AtlasPage(props: PageProps) {
             ) : (
               pagePlayers.map(({ player, activeSheet }) => {
                 const playerName = player.minecraftUsername ?? player.discordDisplayName;
+                const atlasHref = `/staff/atlas/${player.id}`;
                 const sheet = activeSheet;
                 const isPendingStaffSheet = player.characterSheets.some(
                   (s) => s.reviewStatus === CharacterSheetStatus.PENDING_STAFF
                 );
 
                 return (
-                  <AtlasTableRow key={player.id} href={`/staff/atlas/${player.id}`}>
+                  <AtlasTableRow key={player.id} href={atlasHref}>
                     <TableCell className="relative pl-6">
                       {isPendingStaffSheet && (
                         <UnreadDot placement="table" title="Fiche RP en attente de relecture" />
                       )}
                       <div className="flex items-center gap-2.5">
                         <SkinHead size="sm" username={player.minecraftUsername ?? undefined} />
-                        <span className="font-medium">{playerName}</span>
+                        <PlayerPreviewLink
+                          href={atlasHref}
+                          preview={serializeStaffPlayerPreview(sheet)}
+                          className="font-medium"
+                        >
+                          {playerName}
+                        </PlayerPreviewLink>
                       </div>
                     </TableCell>
                     <TableCell className="font-medium">{sheet?.name || "—"}</TableCell>

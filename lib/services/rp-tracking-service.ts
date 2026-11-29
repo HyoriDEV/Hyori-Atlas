@@ -11,6 +11,11 @@ import {
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { RP_TRACKING_ACTIVE_DAYS, type RpTrackingState } from "@/lib/rp-tracking";
 import { countWords, mean } from "@/lib/text-stats";
+import {
+  serializeStaffPlayerPreview,
+  staffPlayerPreviewSelect,
+  type StaffPlayerPreview,
+} from "@/lib/staff-player-preview";
 
 const ACTIVE_WINDOW_MS = RP_TRACKING_ACTIVE_DAYS * 24 * 60 * 60 * 1000;
 
@@ -281,7 +286,7 @@ export async function getRpTrackingStates(): Promise<RpTrackingStates> {
 }
 
 export interface RpTrackingPlayerContext {
-  character: { id: string; name: string; className: string | null } | null;
+  character: StaffPlayerPreview | null;
   writing: { chapterCount: number; wordCount: number; lastUpdatedAt: Date | null };
   lastConnectedAt: Date | null;
 }
@@ -302,11 +307,7 @@ export async function getRpTrackingPlayerContexts(
       select: {
         id: true,
         playerId: true,
-        name: true,
-        status: true,
-        overrideClassId: true,
-        overrideClass: { select: { name: true } },
-        primaryClass: { select: { name: true } },
+        ...staffPlayerPreviewSelect,
       },
     }),
     prisma.gameSession.groupBy({
@@ -363,15 +364,7 @@ export async function getRpTrackingPlayerContexts(
   for (const playerId of playerIds) {
     const sheet = sheetByPlayer.get(playerId);
     contexts.set(playerId, {
-      character: sheet
-        ? {
-            id: sheet.id,
-            name: sheet.name,
-            className:
-              (sheet.overrideClassId ? sheet.overrideClass?.name : sheet.primaryClass?.name) ??
-              null,
-          }
-        : null,
+      character: serializeStaffPlayerPreview(sheet),
       writing: (sheet && writingBySheet.get(sheet.id)) ?? {
         chapterCount: 0,
         wordCount: 0,

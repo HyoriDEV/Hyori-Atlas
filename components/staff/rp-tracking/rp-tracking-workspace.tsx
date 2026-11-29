@@ -37,8 +37,10 @@ import {
   type CharacterItemSummary,
 } from "@/components/player/character-switcher";
 import { MarkHandledButton } from "@/components/staff/rp-tracking/mark-handled-button";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 import { sendStaffConversationMessage } from "@/lib/actions/rp-tracking-actions";
 import type { SerializedConversationMessage } from "@/lib/services/conversation-events";
+import type { StaffPlayerPreview } from "@/lib/staff-player-preview";
 
 export interface RpTrackingWorkspaceProps {
   conversationId: string;
@@ -52,6 +54,7 @@ export interface RpTrackingWorkspaceProps {
     discordUsername: string;
     discordAvatarUrl: string | null;
   };
+  playerPreview: StaffPlayerPreview | null;
   handledState: {
     isPending: boolean;
     isHandledWithoutReply: boolean;
@@ -152,6 +155,7 @@ export function RpTrackingWorkspace({
   initialMessages,
   viewerId,
   player,
+  playerPreview,
   handledState,
   characters,
   selectedCharacter,
@@ -215,10 +219,10 @@ export function RpTrackingWorkspace({
           <AtlasBackButton href="/staff/rp-tracking" />
 
           {/* Joueur & Avatar */}
-          <Link
+          <PlayerPreviewLink
             href={`/staff/atlas/${player.id}`}
-            className="flex items-center gap-2.5 transition-opacity hover:opacity-80"
-            title={`Consulter l'Atlas de ${player.playerName}`}
+            preview={playerPreview}
+            className="flex items-center gap-2.5"
           >
             {player.minecraftUsername ? (
               <SkinHead size="sm" username={player.minecraftUsername} />
@@ -229,14 +233,14 @@ export function RpTrackingWorkspace({
               </Avatar>
             )}
             <div className="flex flex-col">
-              <span className="font-heading text-foreground truncate text-base font-semibold hover:underline">
+              <span className="font-heading text-foreground truncate text-base font-semibold">
                 {player.playerName}
               </span>
               <span className="text-muted-foreground text-xs">
                 {player.discordDisplayName} ({player.discordUsername})
               </span>
             </div>
-          </Link>
+          </PlayerPreviewLink>
 
           {/* Badge d'état de traitement */}
           <div className="flex items-center gap-2 pl-2">

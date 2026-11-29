@@ -14,6 +14,7 @@ import { characterSheetReviewerRoles, rpTrackingStaffRoles } from "@/lib/navigat
 import { serializeConversationMessage } from "@/lib/conversation";
 import { markConversationAsRead } from "@/lib/actions/conversation-actions";
 import { RpTrackingWorkspace } from "@/components/staff/rp-tracking/rp-tracking-workspace";
+import { getStaffPlayerPreview } from "@/lib/staff-player-preview";
 
 export async function generateMetadata({
   params,
@@ -194,6 +195,7 @@ export default async function RpTrackingStaffDetailPage(props: {
         discordUsername: player.discordUsername,
         discordAvatarUrl: player.discordAvatarUrl,
       }}
+      playerPreview={getStaffPlayerPreview(player.characterSheets)}
       handledState={{
         isPending,
         isHandledWithoutReply,
