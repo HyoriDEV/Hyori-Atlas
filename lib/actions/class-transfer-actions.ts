@@ -37,8 +37,8 @@ async function getEligibleSheet(tx: Prisma.TransactionClient, playerId: string, 
     },
     select: { id: true, assignedClass: true, player: { select: { discordId: true } } },
   });
-  if (!sheet?.assignedClass) {
-    throw new TransferError("Ce personnage actif doit avoir une classe et être whitelisté.");
+  if (!sheet) {
+    throw new TransferError("L’action nécessite un personnage actif et un joueur whitelisté.");
   }
   return sheet;
 }
@@ -170,14 +170,14 @@ async function runTransfer(playerId: string, sheetId: string, transferId: string
 export async function transferOfficialClass(input: {
   playerId: string;
   sheetId: string;
-  fromClass: CharacterClass;
+  fromClass: CharacterClass | null;
   toClass: CharacterClass;
   withDiscord: boolean;
 }) {
   const actor = await requireRole(whitelistRoles);
   const { playerId, sheetId, fromClass, toClass, withDiscord } = input;
   if (
-    !classes.includes(fromClass) ||
+    (fromClass !== null && !classes.includes(fromClass)) ||
     !classes.includes(toClass) ||
     fromClass === toClass ||
     typeof withDiscord !== "boolean"

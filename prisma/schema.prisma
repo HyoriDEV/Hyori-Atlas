@@ -440,7 +440,7 @@ model ClassTransfer {
   sheetId        String
   sheet          CharacterSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
   actorId        String
-  fromClass      CharacterClass
+  fromClass      CharacterClass?
   toClass        CharacterClass
   discordId      String?
   completedSteps String[]       @default([])

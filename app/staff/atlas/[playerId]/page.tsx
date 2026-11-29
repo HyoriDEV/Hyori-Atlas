@@ -254,14 +254,13 @@ export default async function AtlasPlayerPage({
   const canRefuse =
     canManageWhitelist && player.registrationStatus === RegistrationStatus.WHITELIST_IN_PROGRESS;
   const canReviewSheet = characterSheetReviewerRoles.includes(staffUser.role);
-  const canManageCharacters =
-    staffUser.role === Role.ADMIN || staffUser.role === Role.RP_TRACKING;
+  const canManageCharacters = staffUser.role === Role.ADMIN || staffUser.role === Role.RP_TRACKING;
   const canSanction = isAdmin && player.role === Role.PLAYER;
   const canRevokeWhitelist =
     canManageWhitelist && player.registrationStatus === RegistrationStatus.WHITELISTED;
-  const latestTransfer = sheet?.classTransfers[0];
+  const latestTransfer = activeSheet?.classTransfers[0];
   const currentTransfer =
-    latestTransfer?.toClass === sheet?.assignedClass && !latestTransfer?.supersededAt
+    latestTransfer?.toClass === activeSheet?.assignedClass && !latestTransfer?.supersededAt
       ? latestTransfer
       : undefined;
 
@@ -559,18 +558,20 @@ export default async function AtlasPlayerPage({
             />
           </div>
 
+          {(player.registrationStatus === RegistrationStatus.WHITELISTED ||
+            activeSheet?.assignedClass) && (
+            <AtlasClassTransfer
+              playerId={player.id}
+              sheetId={activeSheet?.id}
+              characterName={activeSheet?.name}
+              assignedClass={activeSheet?.assignedClass ?? null}
+              canManage={canRevokeWhitelist}
+              operation={canRevokeWhitelist ? currentTransfer : undefined}
+            />
+          )}
+
           <AtlasCharacterSheetSummary
             sheet={sheet}
-            classTransfer={
-              canRevokeWhitelist && sheet?.id === activeSheet?.id && sheet?.assignedClass ? (
-                <AtlasClassTransfer
-                  playerId={player.id}
-                  sheetId={sheet.id}
-                  assignedClass={sheet.assignedClass}
-                  operation={currentTransfer}
-                />
-              ) : undefined
-            }
             playerId={player.id}
             pseudo={playerName}
             canReview={canReviewSheet}

@@ -49,6 +49,8 @@ import { TicketRowActions } from "@/components/dashboard/ticket-row-actions";
 import { TicketListRefresher } from "@/components/dashboard/ticket-list-refresher";
 import { UnreadDot } from "@/components/ui/unread-dot";
 import { TicketListCreateMenu } from "@/components/staff/tickets/ticket-list-create-menu";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
+import { getStaffPlayerPreview, staffPlayerPreviewSheets } from "@/lib/staff-player-preview";
 import type { PlayerOption } from "@/components/player-select";
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -231,7 +233,14 @@ export default async function TicketsStaffListPage(props: PageProps) {
       prisma.ticket.findMany({
         where: { AND: [...filters, getViewFilter(view)] },
         include: {
-          player: true,
+          player: {
+            select: {
+              minecraftUsername: true,
+              discordDisplayName: true,
+              discordAvatarUrl: true,
+              characterSheets: staffPlayerPreviewSheets,
+            },
+          },
           conversation: {
             select: {
               members: {
@@ -392,6 +401,7 @@ export default async function TicketsStaffListPage(props: PageProps) {
                 const isUnread = unreadTicketIds.has(ticket.id);
                 const playerName =
                   ticket.player.minecraftUsername ?? ticket.player.discordDisplayName;
+                const ticketHref = `/staff/tickets/${ticket.id}`;
                 const otherMembersCount = ticket.conversation.members.filter(
                   (member) => member.userId !== ticket.playerId
                 ).length;
@@ -412,7 +422,7 @@ export default async function TicketsStaffListPage(props: PageProps) {
                   : null;
 
                 return (
-                  <TicketTableRow key={ticket.id} href={`/staff/tickets/${ticket.id}`}>
+                  <TicketTableRow key={ticket.id} href={ticketHref}>
                     <TableCell className="relative max-w-md pl-6">
                       {isUnread && <UnreadDot placement="table" title="Non lu" />}
                       <div className="flex max-w-[55vw] min-w-0 flex-col gap-0.5 sm:max-w-md">
@@ -457,7 +467,13 @@ export default async function TicketsStaffListPage(props: PageProps) {
                             <AvatarFallback>{playerName.charAt(0).toUpperCase()}</AvatarFallback>
                           </Avatar>
                         )}
-                        <span className="font-medium">{playerName}</span>
+                        <PlayerPreviewLink
+                          href={ticketHref}
+                          preview={getStaffPlayerPreview(ticket.player.characterSheets)}
+                          className="font-medium"
+                        >
+                          {playerName}
+                        </PlayerPreviewLink>
                         {otherMembersCount > 0 && (
                           <span
                             className="text-muted-foreground text-xs"

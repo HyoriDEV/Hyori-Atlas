@@ -22,6 +22,8 @@ import { TicketMembersManager } from "@/components/dashboard/ticket-members-mana
 import { TicketMembersSheet } from "@/components/dashboard/ticket-members-sheet";
 import { TicketActionsMenu } from "@/components/staff/tickets/ticket-actions-menu";
 import { TicketCategoryBadgeEditor } from "@/components/staff/tickets/ticket-category-badge-editor";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
+import { getStaffPlayerPreview, staffPlayerPreviewSheets } from "@/lib/staff-player-preview";
 
 export async function generateMetadata({
   params,
@@ -71,7 +73,13 @@ export default async function TicketStaffDetailPage({
   const ticket = await prisma.ticket.findFirst({
     where: { AND: [{ id: ticketId }, ticketAccessWhere(staffUser)] },
     include: {
-      player: true,
+      player: {
+        select: {
+          minecraftUsername: true,
+          discordDisplayName: true,
+          characterSheets: staffPlayerPreviewSheets,
+        },
+      },
       conversation: {
         include: {
           messages: {
@@ -170,13 +178,13 @@ export default async function TicketStaffDetailPage({
               {ticket.subject}
             </h1>
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-              <Link
+              <PlayerPreviewLink
                 href={`/staff/atlas/${ticket.playerId}`}
-                className="hover:text-foreground font-medium underline-offset-4 hover:underline"
-                title={`Voir la fiche Atlas de ${playerName}`}
+                preview={getStaffPlayerPreview(ticket.player.characterSheets)}
+                className="hover:text-foreground font-medium"
               >
                 {playerName}
-              </Link>
+              </PlayerPreviewLink>
               <span className="text-muted-foreground/50">·</span>
               <TicketCategoryBadgeEditor
                 ticketId={ticket.id}
