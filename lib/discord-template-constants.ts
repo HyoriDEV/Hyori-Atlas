@@ -1,6 +1,7 @@
 export type DiscordTemplateId =
   | "TICKET_RP_CREATED"
   | "TICKET_TECH_CREATED"
+  | "SERVICE_CREATED"
   | "WAITLIST_REGISTRATION"
   | "CHARACTER_SHEET_SUBMITTED"
   | "INTERVIEW_SLOT_BOOKED";
@@ -32,6 +33,15 @@ export const DEFAULT_DISCORD_TEMPLATES: Record<DiscordTemplateId, DefaultTemplat
     isChannelNotification: true,
     channelGroup: "tickets",
     channelDefaultName: "#tickets-tech",
+  },
+  SERVICE_CREATED: {
+    id: "SERVICE_CREATED",
+    label: "Demandes de services",
+    description:
+      "Notification transmise lors d'une nouvelle demande de service (matériaux, print, trame, suggestion, item). Sans salon renseigné, elle part dans le salon des tickets RP.",
+    isChannelNotification: true,
+    channelGroup: "tickets",
+    channelDefaultName: "#services",
   },
   WAITLIST_REGISTRATION: {
     id: "WAITLIST_REGISTRATION",
