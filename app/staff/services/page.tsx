@@ -189,7 +189,7 @@ export default async function ServicesStaffListPage(props: PageProps) {
             { value: "all", label: "Tous", count: totalForView },
             ...serviceDefinitions.map((definition) => ({
               value: definition.type as ServiceTypeFilter,
-              label: definition.label,
+              label: definition.shortLabel,
               count: countByType.get(definition.type) ?? 0,
             })),
           ]}

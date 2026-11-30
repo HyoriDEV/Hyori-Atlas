@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, Hammer, Package, Scroll } from "@phosphor-icons/react";
+import { CheckCircle, Hammer, Lightbulb, Package, Scroll, Sparkle } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { createServiceRequest } from "@/lib/actions/service-request-actions";
@@ -32,6 +32,8 @@ const serviceTypeIcons: Record<ServiceType, typeof Package> = {
   [ServiceType.MATERIAL_ORDER]: Package,
   [ServiceType.BUILD_PRINT]: Hammer,
   [ServiceType.CUSTOM_TRAME]: Scroll,
+  [ServiceType.DEV_SUGGESTION]: Lightbulb,
+  [ServiceType.CUSTOM_ITEM]: Sparkle,
 };
 
 function StepNumber({ value }: { value: number }) {
