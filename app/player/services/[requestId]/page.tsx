@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/date";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { sendServiceRequestMessage } from "@/lib/actions/service-request-actions";
+import { getEnabledPlayerServiceTypes } from "@/lib/service-request-access";
 import { isServiceRequestClosed, serviceTypeLabels } from "@/lib/service-requests";
 import { Badge } from "@/components/ui/badge";
 import { TicketBackLink } from "@/components/player/ticket-back-link";
@@ -22,7 +23,7 @@ export async function generateMetadata({
   const { requestId } = await params;
   const user = await requireActivePlayer();
   const request = await prisma.serviceRequest.findFirst({
-    where: { id: requestId, playerId: user.id },
+    where: { id: requestId, playerId: user.id, type: { in: await getEnabledPlayerServiceTypes() } },
     select: { title: true },
   });
 
@@ -43,7 +44,7 @@ export default async function ServiceRequestDetailPage({
   const user = await requireActivePlayer();
 
   const request = await prisma.serviceRequest.findUnique({
-    where: { id: requestId },
+    where: { id: requestId, type: { in: await getEnabledPlayerServiceTypes() } },
     include: {
       conversation: {
         include: {

@@ -5,6 +5,11 @@ import { revalidatePath } from "next/cache";
 import { requireActivePlayer, requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { serviceStaffRoles } from "@/lib/navigation";
+import {
+  getEnabledPlayerServiceTypes,
+  hasPlayerServiceAccess,
+  isServiceEnabledForPlayers,
+} from "@/lib/service-request-access";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { publish } from "@/lib/services/conversation-events";
 import {
@@ -16,7 +21,6 @@ import { getChannelNotificationConfig } from "@/lib/services/discord-template-se
 import {
   ConversationType,
   MessageAuthorType,
-  RegistrationStatus,
   Role,
   ServiceRequestStatus,
 } from "@/lib/generated/prisma/enums";
@@ -71,6 +75,7 @@ async function findServiceRequestAsStaff(requestId: string) {
  * même logique que les tickets). Le bot réutilise le gabarit « message de ticket ».
  */
 async function notifyPlayerOfServiceMessage({
+  type,
   requestId,
   requestTitle,
   conversationId,
@@ -78,6 +83,7 @@ async function notifyPlayerOfServiceMessage({
   newMessageId,
   preview,
 }: {
+  type: ServiceType;
   requestId: string;
   requestTitle: string;
   conversationId: string;
@@ -104,6 +110,7 @@ async function notifyPlayerOfServiceMessage({
       select: { id: true },
     });
     if (priorUnreadMessage) return;
+    if (!(await isServiceEnabledForPlayers(type))) return;
 
     await notifyPlayerTicketMessage({
       discordId: member.user.discordId,
@@ -181,15 +188,18 @@ async function notifyStaffOfNewServiceRequest({
 
 export async function createServiceRequest(
   input: CreateServiceRequestInput
-): Promise<{ id: string }> {
+): Promise<{ id: string; error?: never } | { id?: never; error: string }> {
   const user = await requireActivePlayer();
 
-  if (user.registrationStatus !== RegistrationStatus.WHITELISTED) {
+  if (!hasPlayerServiceAccess(user.registrationStatus)) {
     throw new Error("Les services sont réservés aux joueurs whitelistés.");
   }
   const type = input.type;
   if (!isServiceType(type)) {
     throw new Error("Type de service inconnu.");
+  }
+  if (!(await isServiceEnabledForPlayers(type))) {
+    return { error: "Ce service est actuellement désactivé." };
   }
 
   const definition = getServiceDefinition(type);
@@ -279,7 +289,7 @@ export async function sendServiceRequestMessage(
   }
 
   const request = await prisma.serviceRequest.findUnique({
-    where: { id: requestId },
+    where: { id: requestId, type: { in: await getEnabledPlayerServiceTypes() } },
     include: { conversation: { include: { members: true } } },
   });
   if (!request || !request.conversation.members.some((m) => m.userId === user.id)) {
@@ -380,6 +390,7 @@ export async function sendStaffServiceRequestMessage(
   publish(request.conversationId, serializeConversationMessage(message, true));
 
   notifyPlayerOfServiceMessage({
+    type: request.type,
     requestId: request.id,
     requestTitle: request.title,
     conversationId: request.conversationId,
@@ -449,6 +460,7 @@ export async function updateServiceRequestStatus(
 
   if (closing) {
     notifyPlayerOfServiceMessage({
+      type: request.type,
       requestId: request.id,
       requestTitle: request.title,
       conversationId: request.conversationId,
@@ -464,7 +476,9 @@ export async function updateServiceRequestStatus(
 export async function cancelServiceRequest(requestId: string): Promise<void> {
   const user = await requireActivePlayer();
 
-  const request = await prisma.serviceRequest.findUnique({ where: { id: requestId } });
+  const request = await prisma.serviceRequest.findUnique({
+    where: { id: requestId, type: { in: await getEnabledPlayerServiceTypes() } },
+  });
   if (!request || request.playerId !== user.id) {
     throw new Error("Demande introuvable.");
   }

@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { requireActivePlayer, requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { rpTrackingStaffRoles } from "@/lib/navigation";
-import { CharacterStatus, MessageAuthorType, Role } from "@/lib/generated/prisma/enums";
+import {
+  CharacterStatus,
+  ConversationType,
+  MessageAuthorType,
+  Role,
+} from "@/lib/generated/prisma/enums";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { publish } from "@/lib/services/conversation-events";
 import { notifyPlayerRpTrackingMessage } from "@/lib/services/discord-bot-service";
@@ -28,6 +33,7 @@ export async function sendConversationMessage(
         conversationId,
         userId: user.id,
       },
+      conversation: { type: ConversationType.RP_TRACKING },
     },
   });
 
@@ -87,7 +93,7 @@ export async function sendStaffConversationMessage(
 
     // Mettre à jour le suivi comme traité par le staff
     await tx.conversation.update({
-      where: { id: conversationId },
+      where: { id: conversationId, type: ConversationType.RP_TRACKING },
       data: {
         lastHandledAt: now,
         lastHandledById: staffUser.id,
@@ -139,7 +145,7 @@ export async function markRpTrackingHandledAction(
     const staffUser = await requireRole(rpTrackingStaffRoles);
 
     await prisma.conversation.update({
-      where: { id: conversationId },
+      where: { id: conversationId, type: ConversationType.RP_TRACKING },
       data: {
         lastHandledAt: handled ? new Date() : null,
         lastHandledById: handled ? staffUser.id : null,

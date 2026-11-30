@@ -2,12 +2,36 @@
 
 import { getCurrentUser, requireActivePlayer } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { MessageAuthorType, TicketStatus } from "@/lib/generated/prisma/enums";
+import {
+  ConversationType,
+  MessageAuthorType,
+  TicketStatus,
+  type Role,
+  type ServiceType,
+} from "@/lib/generated/prisma/enums";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { publish } from "@/lib/services/conversation-events";
 import { canAccessConversationAsStaff } from "@/lib/ticket-access";
+import {
+  getEnabledPlayerServiceTypes,
+  hasServiceStaffAccess,
+  isServiceEnabledForPlayers,
+} from "@/lib/service-request-access";
 
-export async function editConversationMessage(messageId: string, body: string): Promise<void> {
+async function canChangeServiceMessage(
+  role: Role,
+  asStaff: boolean,
+  serviceType?: ServiceType
+): Promise<boolean> {
+  if (asStaff && hasServiceStaffAccess(role)) return true;
+  return serviceType !== undefined && (await isServiceEnabledForPlayers(serviceType));
+}
+
+export async function editConversationMessage(
+  messageId: string,
+  body: string,
+  asStaff = false
+): Promise<void> {
   const user = await requireActivePlayer();
 
   const trimmedBody = body.trim();
@@ -21,6 +45,7 @@ export async function editConversationMessage(messageId: string, body: string): 
       conversation: {
         include: {
           ticket: true,
+          serviceRequest: { select: { type: true } },
         },
       },
       author: true,
@@ -44,6 +69,12 @@ export async function editConversationMessage(messageId: string, body: string): 
 
   if (message.authorId !== user.id) {
     throw new Error("Tu ne peux modifier que tes propres messages.");
+  }
+  if (
+    message.conversation.type === ConversationType.SERVICE &&
+    !(await canChangeServiceMessage(user.role, asStaff, message.conversation.serviceRequest?.type))
+  ) {
+    throw new Error("Ce service est actuellement désactivé.");
   }
 
   if (message.conversation.ticket?.status === TicketStatus.ARCHIVED) {
@@ -84,7 +115,7 @@ export async function editConversationMessage(messageId: string, body: string): 
   });
 }
 
-export async function deleteConversationMessage(messageId: string): Promise<void> {
+export async function deleteConversationMessage(messageId: string, asStaff = false): Promise<void> {
   const user = await requireActivePlayer();
 
   const message = await prisma.conversationMessage.findUnique({
@@ -93,6 +124,7 @@ export async function deleteConversationMessage(messageId: string): Promise<void
       conversation: {
         include: {
           ticket: true,
+          serviceRequest: { select: { type: true } },
         },
       },
       author: true,
@@ -116,6 +148,12 @@ export async function deleteConversationMessage(messageId: string): Promise<void
 
   if (message.authorId !== user.id) {
     throw new Error("Tu ne peux supprimer que tes propres messages.");
+  }
+  if (
+    message.conversation.type === ConversationType.SERVICE &&
+    !(await canChangeServiceMessage(user.role, asStaff, message.conversation.serviceRequest?.type))
+  ) {
+    throw new Error("Ce service est actuellement désactivé.");
   }
 
   if (message.conversation.ticket?.status === TicketStatus.ARCHIVED) {
@@ -147,7 +185,16 @@ export async function markConversationAsRead(
   // Côté joueur, seule une appartenance existante est mise à jour : lire ne crée jamais de membre.
   if (!asStaff) {
     await prisma.conversationMember.updateMany({
-      where: { conversationId, userId: user.id },
+      where: {
+        conversationId,
+        userId: user.id,
+        conversation: {
+          OR: [
+            { type: { not: ConversationType.SERVICE } },
+            { serviceRequest: { type: { in: await getEnabledPlayerServiceTypes() } } },
+          ],
+        },
+      },
       data: { lastReadAt: new Date() },
     });
     return;

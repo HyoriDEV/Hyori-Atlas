@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { Role } from "@/lib/generated/prisma/enums";
 import { updateGlobalSettings } from "@/lib/services/settings-service";
+import { serviceDefinitions, serviceModuleFieldName } from "@/lib/service-requests";
 import {
   broadcastVillageInvites,
   fetchDiscordVillages,
@@ -22,6 +23,24 @@ export async function saveGlobalSettingsAction(formData: FormData) {
   const rpTrackingAccessEnabled = formData.get("rpTrackingAccessEnabled") === "true";
   const chapterWritingEnabled = formData.get("chapterWritingEnabled") === "true";
   const bdaReportSubmissionEnabled = formData.get("bdaReportSubmissionEnabled") === "true";
+  const serviceModuleValues = serviceDefinitions.map(({ type }) => ({
+    type,
+    value: formData.get(serviceModuleFieldName(type)),
+  }));
+  const hasServiceModuleValues = serviceModuleValues.some(({ value }) => value !== null);
+  if (
+    hasServiceModuleValues &&
+    serviceModuleValues.some(({ value }) => value !== "true" && value !== "false")
+  ) {
+    throw new Error("Les paramètres des services sont incomplets.");
+  }
+  const serviceModuleSettings = hasServiceModuleValues
+    ? {
+        disabledServiceTypes: serviceModuleValues
+          .filter(({ value }) => value === "false")
+          .map(({ type }) => type),
+      }
+    : {};
 
   const rawAddress = (formData.get("minecraftServerAddress") as string)?.trim();
   const rawVersion = (formData.get("minecraftServerVersion") as string)?.trim();
@@ -83,6 +102,7 @@ export async function saveGlobalSettingsAction(formData: FormData) {
       rpTrackingAccessEnabled,
       chapterWritingEnabled,
       bdaReportSubmissionEnabled,
+      ...serviceModuleSettings,
       minecraftServerAddress,
       minecraftServerVersion,
       minecraftAuthCommand,

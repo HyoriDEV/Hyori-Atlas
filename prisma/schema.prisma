@@ -800,6 +800,7 @@ model GlobalSettings {
   rpTrackingAccessEnabled    Boolean   @default(true)
   chapterWritingEnabled      Boolean   @default(true)
   bdaReportSubmissionEnabled Boolean   @default(true)
+  disabledServiceTypes       ServiceType[] @default([])
   minecraftServerAddress     String    @default("auth.hyori-rp.fr")
   minecraftServerVersion     String    @default("1.21.11")
   minecraftAuthCommand       String    @default("auth")

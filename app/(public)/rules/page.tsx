@@ -30,7 +30,7 @@ export default async function RulesPage() {
   });
 
   return (
-    <main className="mx-auto w-full max-w-[960px] flex-1 px-4 py-12 sm:px-6">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-6">
         <h1 className="font-heading text-3xl tracking-tight sm:text-[40px]">Règlement</h1>
 

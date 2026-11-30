@@ -59,13 +59,13 @@ function buildInitialValues(
 }
 
 interface NewServiceRequestDialogProps {
+  enabledTypes: ServiceType[];
   characterName?: string | null;
-  disabled?: boolean;
 }
 
 export function NewServiceRequestDialog({
+  enabledTypes,
   characterName,
-  disabled = false,
 }: NewServiceRequestDialogProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -74,18 +74,8 @@ export function NewServiceRequestDialog({
   const [values, setValues] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
 
-  const definition = serviceDefinitions.find((candidate) => candidate.type === selectedType);
-
-  if (disabled) {
-    return (
-      <Button
-        variant="secondary"
-        onClick={() => toast.error("Les services sont réservés aux joueurs whitelistés.")}
-      >
-        Nouvelle demande
-      </Button>
-    );
-  }
+  const enabledDefinitions = serviceDefinitions.filter(({ type }) => enabledTypes.includes(type));
+  const definition = enabledDefinitions.find(({ type }) => type === selectedType);
 
   function resetForm() {
     setSelectedType(null);
@@ -98,7 +88,7 @@ export function NewServiceRequestDialog({
     setSelectedType(type);
     setValues(
       buildInitialValues(
-        serviceDefinitions.find((candidate) => candidate.type === type),
+        enabledDefinitions.find((candidate) => candidate.type === type),
         characterName
       )
     );
@@ -122,6 +112,13 @@ export function NewServiceRequestDialog({
           title,
           details: values,
         });
+        if (request.error !== undefined) {
+          toast.error(request.error);
+          resetForm();
+          setOpen(false);
+          router.refresh();
+          return;
+        }
         toast.success("Demande envoyée au staff.");
         resetForm();
         setOpen(false);
@@ -158,7 +155,7 @@ export function NewServiceRequestDialog({
             </div>
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-              {serviceDefinitions.map((service) => {
+              {enabledDefinitions.map((service) => {
                 const isSelected = service.type === selectedType;
                 const Icon = serviceTypeIcons[service.type];
 
