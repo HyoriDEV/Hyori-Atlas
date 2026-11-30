@@ -199,7 +199,7 @@ export default async function ServicesPage(props: { searchParams: Promise<{ tab?
           <ServiceRequestList
             requests={formatRequests(openRequests)}
             emptyTitle="Aucune demande en cours."
-            emptyDescription="Commande de matériaux, print de construction ou trame sur mesure : fais ta demande ici, sans ouvrir de ticket."
+            emptyDescription="Commande de matériaux, print, trame sur mesure, suggestion de dev ou item custom : fais ta demande ici, sans ouvrir de ticket."
           />
         </TabsContent>
         <TabsContent value="archived">

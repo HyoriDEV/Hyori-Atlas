@@ -184,6 +184,100 @@ export const serviceDefinitions: ServiceDefinition[] = [
       },
     ],
   },
+  {
+    type: ServiceType.DEV_SUGGESTION,
+    label: "Suggestion de dev",
+    shortLabel: "Suggestion",
+    description: "Proposer une idée de système, de métier ou d'amélioration.",
+    titleLabel: "Titre de la suggestion",
+    titlePlaceholder: "Ex. : Sécher le poisson au soleil",
+    fields: [
+      {
+        key: "scope",
+        label: "Domaine",
+        kind: "choice",
+        required: true,
+        options: [
+          { value: "jeu", label: "En jeu" },
+          { value: "site", label: "Site" },
+          { value: "discord", label: "Discord" },
+        ],
+      },
+      {
+        key: "idea",
+        label: "Ton idée",
+        kind: "textarea",
+        required: true,
+        placeholder: "Ce que ça ajoute ou change, comment ça marcherait…",
+      },
+      {
+        key: "why",
+        label: "Pourquoi",
+        kind: "textarea",
+        required: false,
+        placeholder: "Problème réglé, intérêt pour le RP…",
+      },
+      {
+        key: "reference",
+        label: "Exemple ou référence",
+        kind: "text",
+        required: false,
+        placeholder: "Lien, capture, autre serveur…",
+      },
+    ],
+  },
+  {
+    type: ServiceType.CUSTOM_ITEM,
+    label: "Item custom",
+    shortLabel: "Item",
+    description: "Demander un objet sur mesure pour ton personnage.",
+    titleLabel: "Nom de l'objet",
+    titlePlaceholder: "Ex. : Pipe en os gravée",
+    fields: [
+      {
+        key: "character",
+        label: "Personnage",
+        kind: "text",
+        required: true,
+        placeholder: "Nom RP du personnage",
+        prefill: "characterName",
+      },
+      {
+        key: "itemKind",
+        label: "Type d'objet",
+        kind: "choice",
+        required: true,
+        options: [
+          { value: "tenue", label: "Tenue / accessoire" },
+          { value: "outil", label: "Outil" },
+          { value: "arme", label: "Arme" },
+          { value: "deco", label: "Décoration" },
+          { value: "autre", label: "Autre" },
+        ],
+      },
+      {
+        key: "description",
+        label: "Description",
+        kind: "textarea",
+        required: true,
+        placeholder: "Apparence, couleurs, matières…",
+      },
+      {
+        key: "usage",
+        label: "Usage RP",
+        kind: "textarea",
+        required: true,
+        placeholder: "À quoi il sert, pourquoi ton personnage l'a…",
+      },
+      {
+        key: "reference",
+        label: "Référence visuelle",
+        kind: "text",
+        required: false,
+        placeholder: "Lien d'image ou de dessin",
+      },
+    ],
+  },
 ];
 
 export function getServiceDefinition(type: ServiceType): ServiceDefinition {
@@ -204,12 +298,16 @@ export const serviceTypeLabels: Record<ServiceType, string> = {
   [ServiceType.MATERIAL_ORDER]: "Commande de matériaux",
   [ServiceType.BUILD_PRINT]: "Print de construction",
   [ServiceType.CUSTOM_TRAME]: "Trame sur mesure",
+  [ServiceType.DEV_SUGGESTION]: "Suggestion de dev",
+  [ServiceType.CUSTOM_ITEM]: "Item custom",
 };
 
 export const serviceTypeShortLabels: Record<ServiceType, string> = {
   [ServiceType.MATERIAL_ORDER]: "Matériaux",
   [ServiceType.BUILD_PRINT]: "Print",
   [ServiceType.CUSTOM_TRAME]: "Trame",
+  [ServiceType.DEV_SUGGESTION]: "Suggestion",
+  [ServiceType.CUSTOM_ITEM]: "Item",
 };
 
 export const serviceStatusLabels: Record<ServiceRequestStatus, string> = {
