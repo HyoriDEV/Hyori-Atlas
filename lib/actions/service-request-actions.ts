@@ -7,7 +7,12 @@ import { prisma } from "@/lib/prisma";
 import { serviceStaffRoles } from "@/lib/navigation";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { publish } from "@/lib/services/conversation-events";
-import { getAtlasBaseUrl, notifyPlayerTicketMessage } from "@/lib/services/discord-bot-service";
+import {
+  getAtlasBaseUrl,
+  notifyPlayerTicketMessage,
+  notifyTicketCreated,
+} from "@/lib/services/discord-bot-service";
+import { getChannelNotificationConfig } from "@/lib/services/discord-template-service";
 import {
   ConversationType,
   MessageAuthorType,
@@ -19,12 +24,17 @@ import {
   SERVICE_STATUS_NOTE_MAX_LENGTH,
   SERVICE_TITLE_MAX_LENGTH,
   getServiceDefinition,
+  getServiceDetailEntries,
   getServiceFieldMaxLength,
   isServiceRequestClosed,
   isServiceType,
   serviceStatusLabels,
   serviceTypeLabels,
+  serviceTypeShortLabels,
 } from "@/lib/service-requests";
+import type { ServiceType } from "@/lib/generated/prisma/enums";
+
+const BOT_DESCRIPTION_MAX_LENGTH = 2000;
 
 export interface CreateServiceRequestInput {
   type: string;
@@ -108,6 +118,67 @@ async function notifyPlayerOfServiceMessage({
   }
 }
 
+/**
+ * Annonce une nouvelle demande dans le salon staff (modèle « SERVICE_CREATED » des paramètres
+ * Discord). Sans salon renseigné, repli sur le salon des tickets RP. Le bot réutilise l'embed
+ * « nouveau ticket ».
+ */
+async function notifyStaffOfNewServiceRequest({
+  requestId,
+  type,
+  title,
+  details,
+  author,
+}: {
+  requestId: string;
+  type: ServiceType;
+  title: string;
+  details: Record<string, string>;
+  author: {
+    discordId: string;
+    discordAvatarUrl: string | null;
+    minecraftUsername: string | null;
+    discordDisplayName: string;
+    discordUsername: string;
+  };
+}): Promise<void> {
+  try {
+    const serviceConfig = await getChannelNotificationConfig("SERVICE_CREATED");
+    if (!serviceConfig.enabled) return;
+
+    let { channelId, mentionRoleId } = serviceConfig;
+    if (!channelId) {
+      const fallback = await getChannelNotificationConfig("TICKET_RP_CREATED");
+      channelId = fallback.channelId;
+      mentionRoleId = mentionRoleId ?? fallback.mentionRoleId;
+    }
+    if (!channelId) return;
+
+    const summary = getServiceDetailEntries(type, details)
+      .map((entry) => `**${entry.label}** : ${entry.value}`)
+      .join("\n");
+    const description =
+      summary.length > BOT_DESCRIPTION_MAX_LENGTH
+        ? `${summary.slice(0, BOT_DESCRIPTION_MAX_LENGTH - 1)}…`
+        : summary;
+
+    await notifyTicketCreated({
+      channelId,
+      mentionRoleId,
+      discordId: author.discordId,
+      avatarUrl: author.discordAvatarUrl,
+      ticketId: requestId,
+      ticketSubject: title,
+      ticketCategory: `Service · ${serviceTypeShortLabels[type]}`,
+      authorName: getDisplayName(author).slice(0, 100),
+      ticketDescription: description || null,
+      customTicketStaffUrl: `${getAtlasBaseUrl()}/staff/services/${requestId}`,
+    });
+  } catch (err) {
+    console.warn("[ServiceNotification] Échec de l'annonce Discord au staff :", err);
+  }
+}
+
 export async function createServiceRequest(
   input: CreateServiceRequestInput
 ): Promise<{ id: string }> {
@@ -180,6 +251,14 @@ export async function createServiceRequest(
     },
     select: { id: true },
   });
+
+  notifyStaffOfNewServiceRequest({
+    requestId: request.id,
+    type,
+    title,
+    details,
+    author: user,
+  }).catch(() => {});
 
   revalidateServicePaths();
   revalidatePath("/staff");

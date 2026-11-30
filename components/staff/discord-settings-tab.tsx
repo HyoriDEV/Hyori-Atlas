@@ -12,6 +12,7 @@ import {
   CalendarBlank,
   ChatsCircle,
   UsersThree,
+  Storefront,
 } from "@phosphor-icons/react";
 
 import {
@@ -41,6 +42,7 @@ interface DiscordSettingsTabProps {
 const TEMPLATE_ICONS: Record<DiscordTemplateId, React.ElementType> = {
   TICKET_RP_CREATED: Scroll,
   TICKET_TECH_CREATED: Wrench,
+  SERVICE_CREATED: Storefront,
   WAITLIST_REGISTRATION: UserCheck,
   CHARACTER_SHEET_SUBMITTED: IdentificationCard,
   INTERVIEW_SLOT_BOOKED: CalendarBlank,
@@ -52,7 +54,11 @@ const ADMISSION_TEMPLATE_IDS: DiscordTemplateId[] = [
   "INTERVIEW_SLOT_BOOKED",
 ];
 
-const TICKET_TEMPLATE_IDS: DiscordTemplateId[] = ["TICKET_RP_CREATED", "TICKET_TECH_CREATED"];
+const TICKET_TEMPLATE_IDS: DiscordTemplateId[] = [
+  "TICKET_RP_CREATED",
+  "TICKET_TECH_CREATED",
+  "SERVICE_CREATED",
+];
 
 export function DiscordSettingsTab({ initialTemplates = [] }: DiscordSettingsTabProps) {
   // Déterminer l'ID du salon unique #admissions à partir des templates existants
