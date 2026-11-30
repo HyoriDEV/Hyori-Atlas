@@ -85,6 +85,8 @@ enum ServiceType {
   MATERIAL_ORDER
   BUILD_PRINT
   CUSTOM_TRAME
+  DEV_SUGGESTION
+  CUSTOM_ITEM
 }
 
 enum ServiceRequestStatus {

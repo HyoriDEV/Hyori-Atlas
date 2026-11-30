@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "ServiceType" ADD VALUE 'DEV_SUGGESTION';
+ALTER TYPE "ServiceType" ADD VALUE 'CUSTOM_ITEM';
