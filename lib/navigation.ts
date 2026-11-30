@@ -33,7 +33,8 @@ export type NavIconKey =
   | "gavel"
   | "kanban"
   | "image"
-  | "terminal";
+  | "terminal"
+  | "storefront";
 
 export const registrationStatusRank: Record<RegistrationStatus, number> = {
   [RegistrationStatus.REJECTED]: -1,
@@ -160,6 +161,12 @@ export const playerWhitelistedNavGroups: PlayerNavGroup[] = [
         requiredStatus: RegistrationStatus.WHITELISTED,
       },
       {
+        label: "Services",
+        href: "/player/services",
+        iconKey: "storefront",
+        requiredStatus: RegistrationStatus.WHITELISTED,
+      },
+      {
         label: "Tickets",
         href: "/player/tickets",
         iconKey: "ticket",
@@ -223,6 +230,16 @@ export const staffTicketsItem: StaffNavItem = {
   href: "/staff/tickets",
   iconKey: "ticket",
   roles: allStaffRoles,
+  fullWidth: true,
+};
+
+export const serviceStaffRoles: Role[] = allStaffRoles;
+
+export const staffServicesItem: StaffNavItem = {
+  label: "Services",
+  href: "/staff/services",
+  iconKey: "storefront",
+  roles: serviceStaffRoles,
   fullWidth: true,
 };
 
@@ -353,6 +370,7 @@ export const staffStaffTeamItem: StaffNavItem = {
 export const staffNavItems: StaffNavItem[] = [
   staffDashboardItem,
   staffTicketsItem,
+  staffServicesItem,
   staffRpTrackingItem,
   staffAtlasItem,
   staffBacklogItem,
@@ -374,7 +392,7 @@ export const staffNavItems: StaffNavItem[] = [
 
 export function getStaffNavGroups(role: Role): StaffNavGroup[] {
   const overviewGroup: StaffNavGroup = {
-    items: [staffTicketsItem, staffRpTrackingItem, staffAtlasItem],
+    items: [staffTicketsItem, staffServicesItem, staffRpTrackingItem, staffAtlasItem],
   };
 
   const backlogStandaloneGroup: StaffNavGroup = {

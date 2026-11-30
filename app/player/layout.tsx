@@ -97,6 +97,8 @@ export default async function PlayerLayout({ children }: { children: React.React
             badgeCount = staffCommentsCount;
           } else if (item.href === "/player/tickets") {
             badgeCount = unreadTicketsCount;
+          } else if (item.href === "/player/services") {
+            badgeCount = badgeMap["/player/services"] ?? 0;
           }
 
           return {
