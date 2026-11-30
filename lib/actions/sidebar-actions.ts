@@ -3,6 +3,10 @@
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { getUnreadTickets } from "@/lib/ticket-access";
+import {
+  getPlayerUnreadServiceRequestCount,
+  getUnreadServiceRequests,
+} from "@/lib/service-request-access";
 import { backlogRoles, galleryRoles, rpTrackingStaffRoles } from "@/lib/navigation";
 import { getRpTrackingStates } from "@/lib/services/rp-tracking-service";
 import { getPendingGroupRpTrackingCount } from "@/lib/services/group-rp-tracking-service";
@@ -20,7 +24,7 @@ import {
 } from "@/lib/generated/prisma/enums";
 
 export async function getPlayerBadgeCounts(userId: string): Promise<Record<string, number>> {
-  const [activeSheet, userActiveTickets] = await Promise.all([
+  const [activeSheet, userActiveTickets, unreadServicesCount] = await Promise.all([
     prisma.characterSheet.findFirst({
       where: { playerId: userId, status: CharacterStatus.ACTIVE },
       orderBy: { createdAt: "desc" },
@@ -77,6 +81,7 @@ export async function getPlayerBadgeCounts(userId: string): Promise<Record<strin
         },
       },
     }),
+    getPlayerUnreadServiceRequestCount(userId),
   ]);
 
   const characterSheet =
@@ -135,6 +140,7 @@ export async function getPlayerBadgeCounts(userId: string): Promise<Record<strin
     "/player/character-sheet": staffCommentsCount,
     "/player/tickets": unreadTicketsCount,
     "/player/rp-tracking": unreadRpTracking,
+    "/player/services": unreadServicesCount,
   };
 }
 
@@ -150,6 +156,7 @@ export async function getStaffBadgeCounts(
     assignedBacklogTasksCount,
     pendingRpTrackingCount,
     pendingGalleryCount,
+    unreadServiceRequests,
   ] = await Promise.all([
     getUnreadTickets({ id: userId, role }),
     role === Role.ADMIN
@@ -192,6 +199,7 @@ export async function getStaffBadgeCounts(
           where: { status: GalleryStatus.PENDING },
         })
       : 0,
+    getUnreadServiceRequests({ id: userId, role }),
   ]);
 
   return {
@@ -202,6 +210,7 @@ export async function getStaffBadgeCounts(
     "/staff/backlog": assignedBacklogTasksCount,
     "/staff/rp-tracking": pendingRpTrackingCount,
     "/staff/gallery": pendingGalleryCount,
+    "/staff/services": unreadServiceRequests.length,
   };
 }
 
