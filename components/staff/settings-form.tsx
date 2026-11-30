@@ -12,7 +12,9 @@ import { saveGlobalSettingsAction } from "@/lib/actions/settings-actions";
 import { uploadCountdownVideoAction } from "@/lib/actions/countdown-video-actions";
 import { refreshAllSkinsStaffAction } from "@/lib/actions/minecraft-actions";
 import { GlobalSettings } from "@/lib/generated/prisma/client";
+import type { ServiceType } from "@/lib/generated/prisma/enums";
 import { cn } from "@/lib/utils";
+import { serviceDefinitions, serviceModuleFieldName } from "@/lib/service-requests";
 import { DiscordSettingsTab, type DiscordTemplateData } from "./discord-settings-tab";
 import { GalleryCategoryManager } from "./gallery-category-manager";
 import { TicketsSettingsTab } from "./tickets-settings-tab";
@@ -207,7 +209,7 @@ export function SettingsForm({
         </TabsList>
 
         {/* 1. MODULES */}
-        <TabsContent value="modules" keepMounted={true}>
+        <TabsContent value="modules" keepMounted={true} className="flex flex-col gap-6">
           <div className="bg-card divide-y rounded-lg border">
             <SettingRow
               name="registrationEnabled"
@@ -240,6 +242,11 @@ export function SettingsForm({
               defaultChecked={defaultValues.bdaReportSubmissionEnabled}
             />
           </div>
+          <ServiceModuleSettings
+            key={defaultValues.disabledServiceTypes.join(",")}
+            initialDisabledTypes={defaultValues.disabledServiceTypes}
+            isSaving={isPending}
+          />
         </TabsContent>
 
         {/* 2. PAGES (Fusion Pages publiques & Galerie) */}
@@ -868,6 +875,73 @@ export function SettingsForm({
   );
 }
 
+function ServiceModuleSettings({
+  initialDisabledTypes,
+  isSaving,
+}: {
+  initialDisabledTypes: ServiceType[];
+  isSaving: boolean;
+}) {
+  const [disabledTypes, setDisabledTypes] = useState(initialDisabledTypes);
+  const enabledCount = serviceDefinitions.filter(({ type }) => !disabledTypes.includes(type)).length;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="px-1 text-sm font-semibold">Services</h2>
+      <p className="text-muted-foreground px-1 text-xs">
+        Ces réglages contrôlent l’accès côté joueur. Le staff peut toujours consulter et traiter les
+        demandes depuis son espace.
+      </p>
+      <div className="bg-card divide-y rounded-lg border">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <span className="text-sm font-medium" aria-live="polite">
+            Services ouverts aux joueurs ({enabledCount}/{serviceDefinitions.length})
+          </span>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isSaving || enabledCount === serviceDefinitions.length}
+              onClick={() => setDisabledTypes([])}
+            >
+              Tout activer
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isSaving || enabledCount === 0}
+              onClick={() => setDisabledTypes(serviceDefinitions.map(({ type }) => type))}
+            >
+              Tout désactiver
+            </Button>
+          </div>
+        </div>
+        {serviceDefinitions.map(({ type, label }) => {
+          const enabled = !disabledTypes.includes(type);
+          return (
+            <div key={type} className="flex items-center justify-between gap-4 p-4">
+              <span className="text-sm font-medium">{label}</span>
+              <input type="hidden" name={serviceModuleFieldName(type)} value={String(enabled)} />
+              <Switch
+                aria-label={label}
+                disabled={isSaving}
+                checked={enabled}
+                onCheckedChange={(nextEnabled) =>
+                  setDisabledTypes((previous) =>
+                    nextEnabled ? previous.filter((entry) => entry !== type) : [...previous, type]
+                  )
+                }
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // Ligne de réglage épurée
 function SettingRow({
   name,
@@ -889,6 +963,7 @@ function SettingRow({
       <div onClick={(e) => e.stopPropagation()} className="flex items-center">
         <Switch
           id={`setting-${name}`}
+          aria-label={label}
           name={name}
           value="true"
           checked={checked}

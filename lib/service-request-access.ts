@@ -1,9 +1,31 @@
 import "server-only";
 
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { RegistrationStatus, type ServiceType } from "@/lib/generated/prisma/enums";
 import { serviceStaffRoles } from "@/lib/navigation";
-import { openServiceStatuses } from "@/lib/service-requests";
+import { openServiceStatuses, serviceDefinitions } from "@/lib/service-requests";
 import type { TicketAccessUser } from "@/lib/ticket-access";
+
+async function readEnabledPlayerServiceTypes(): Promise<ServiceType[]> {
+  const settings = await prisma.globalSettings.findUnique({
+    where: { id: "global" },
+    select: { disabledServiceTypes: true },
+  });
+  return serviceDefinitions
+    .map(({ type }) => type)
+    .filter((type) => !settings?.disabledServiceTypes.includes(type));
+}
+
+export const getEnabledPlayerServiceTypes = cache(readEnabledPlayerServiceTypes);
+
+export async function isServiceEnabledForPlayers(type: ServiceType): Promise<boolean> {
+  return (await readEnabledPlayerServiceTypes()).includes(type);
+}
+
+export function hasPlayerServiceAccess(status: RegistrationStatus): boolean {
+  return status === RegistrationStatus.WHITELISTED;
+}
 
 export function hasServiceStaffAccess(role: TicketAccessUser["role"]): boolean {
   return serviceStaffRoles.includes(role);
@@ -47,8 +69,11 @@ export async function getUnreadServiceRequests(
 
 /** Nombre de demandes du joueur avec un message d'un autre auteur non lu. */
 export async function getPlayerUnreadServiceRequestCount(userId: string): Promise<number> {
+  const enabledTypes = await getEnabledPlayerServiceTypes();
+  if (!enabledTypes.length) return 0;
+
   const requests = await prisma.serviceRequest.findMany({
-    where: { playerId: userId },
+    where: { playerId: userId, type: { in: enabledTypes } },
     select: {
       conversation: {
         select: {

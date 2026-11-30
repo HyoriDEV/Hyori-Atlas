@@ -280,6 +280,10 @@ export const serviceDefinitions: ServiceDefinition[] = [
   },
 ];
 
+export function serviceModuleFieldName(type: ServiceType): string {
+  return `serviceEnabled-${type}`;
+}
+
 export function getServiceDefinition(type: ServiceType): ServiceDefinition {
   return serviceDefinitions.find((definition) => definition.type === type) ?? serviceDefinitions[0];
 }

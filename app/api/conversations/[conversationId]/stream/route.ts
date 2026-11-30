@@ -1,9 +1,13 @@
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { subscribe } from "@/lib/services/conversation-events";
-import { MessageAuthorType } from "@/lib/generated/prisma/enums";
-import type { SerializedConversationMessage } from "@/lib/services/conversation-events";
+import { ConversationType, MessageAuthorType } from "@/lib/generated/prisma/enums";
+import type {
+  ConversationEventPayload,
+  SerializedConversationMessage,
+} from "@/lib/services/conversation-events";
 import { canAccessConversationAsStaff } from "@/lib/ticket-access";
+import { isServiceEnabledForPlayers } from "@/lib/service-request-access";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +25,7 @@ export async function GET(
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
     include: {
+      serviceRequest: { select: { type: true } },
       members: {
         where: { userId: user.id },
       },
@@ -30,15 +35,25 @@ export async function GET(
   if (!conversation) {
     return new Response(null, { status: 404 });
   }
-
   const isMember = conversation.members.length > 0;
 
-  // L'accès staff ne dépend pas de l'appartenance : un staff qui est aussi membre du ticket
-  // garde la vue non anonymisée.
-  const hasStaffAccess = await canAccessConversationAsStaff(user, conversationId);
+  const isService = conversation.type === ConversationType.SERVICE;
+  const staffView = new URL(request.url).searchParams.get("asStaff") === "1";
+  const hasStaffAccess =
+    (!isService || staffView) && (await canAccessConversationAsStaff(user, conversationId));
 
   if (!isMember && !hasStaffAccess) {
     return new Response(null, { status: 403 });
+  }
+
+  const isPlayerServiceStream = isService && !hasStaffAccess;
+  const playerServiceType = isPlayerServiceStream ? conversation.serviceRequest?.type : undefined;
+
+  if (
+    isPlayerServiceStream &&
+    (!playerServiceType || !(await isServiceEnabledForPlayers(playerServiceType)))
+  ) {
+    return new Response(null, { status: 404 });
   }
 
   const encoder = new TextEncoder();
@@ -64,7 +79,7 @@ export async function GET(
     start(controller) {
       controller.enqueue(encoder.encode(": connected\n\n"));
 
-      unsubscribe = subscribe(conversationId, (event) => {
+      function sendEvent(event: ConversationEventPayload) {
         try {
           let payload = event;
           if (!hasStaffAccess) {
@@ -82,6 +97,21 @@ export async function GET(
         } catch {
           // Stream controller might already be closed
         }
+      }
+
+      let pendingEvents = Promise.resolve();
+      unsubscribe = subscribe(conversationId, (event) => {
+        if (!playerServiceType) {
+          sendEvent(event);
+          return;
+        }
+
+        // Une connexion joueur déjà ouverte doit respecter la configuration à chaque événement.
+        pendingEvents = pendingEvents
+          .then(async () => {
+            if (await isServiceEnabledForPlayers(playerServiceType)) sendEvent(event);
+          })
+          .catch((error) => console.warn("[ServiceStream] Vérification de l'accès impossible", error));
       });
 
       // Keep connection alive through reverse proxies (e.g. Nginx default 60s timeout)

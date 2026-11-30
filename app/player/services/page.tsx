@@ -6,9 +6,9 @@ import { redirect } from "next/navigation";
 import { requireActivePlayer } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { getServerPagePrefs, checkRedirectWithSavedPrefs } from "@/lib/table-preferences";
-import { CharacterStatus, RegistrationStatus } from "@/lib/generated/prisma/enums";
+import { CharacterStatus } from "@/lib/generated/prisma/enums";
 import type { ServiceRequestStatus, ServiceType } from "@/lib/generated/prisma/enums";
-import { isRegistrationStatusAtLeast } from "@/lib/navigation";
+import { getEnabledPlayerServiceTypes, hasPlayerServiceAccess } from "@/lib/service-request-access";
 import {
   closedServiceStatuses,
   openServiceStatuses,
@@ -100,12 +100,10 @@ function ServiceRequestList({
 export default async function ServicesPage(props: { searchParams: Promise<{ tab?: string }> }) {
   const user = await requireActivePlayer();
 
-  const unlocked = isRegistrationStatusAtLeast(
-    user.registrationStatus,
-    RegistrationStatus.WHITELISTED
-  );
+  const enabledTypes = await getEnabledPlayerServiceTypes();
+  if (!enabledTypes.length) redirect("/player");
 
-  if (!unlocked) {
+  if (!hasPlayerServiceAccess(user.registrationStatus)) {
     return (
       <div className="flex flex-col gap-6">
         <h1 className="font-heading text-2xl font-semibold">Services</h1>
@@ -126,7 +124,7 @@ export default async function ServicesPage(props: { searchParams: Promise<{ tab?
 
   const findRequests = (statuses: ServiceRequestStatus[]) =>
     prisma.serviceRequest.findMany({
-      where: { playerId: user.id, status: { in: statuses } },
+      where: { playerId: user.id, type: { in: enabledTypes }, status: { in: statuses } },
       select: {
         id: true,
         type: true,
@@ -182,10 +180,16 @@ export default async function ServicesPage(props: { searchParams: Promise<{ tab?
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-2xl font-semibold">Services</h1>
           <p className="text-muted-foreground text-sm">
-            {serviceDefinitions.map((definition) => definition.label).join(" · ")}
+            {serviceDefinitions
+              .filter(({ type }) => enabledTypes.includes(type))
+              .map(({ label }) => label)
+              .join(" · ")}
           </p>
         </div>
-        <NewServiceRequestDialog characterName={activeCharacter?.name ?? null} />
+        <NewServiceRequestDialog
+          enabledTypes={enabledTypes}
+          characterName={activeCharacter?.name ?? null}
+        />
       </div>
 
       <StatusTabs
@@ -199,7 +203,7 @@ export default async function ServicesPage(props: { searchParams: Promise<{ tab?
           <ServiceRequestList
             requests={formatRequests(openRequests)}
             emptyTitle="Aucune demande en cours."
-            emptyDescription="Commande de matériaux, print, trame sur mesure, suggestion de dev ou item custom : fais ta demande ici, sans ouvrir de ticket."
+            emptyDescription="Utilise le bouton Nouvelle demande pour choisir un service."
           />
         </TabsContent>
         <TabsContent value="archived">

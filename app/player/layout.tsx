@@ -10,6 +10,7 @@ import {
 } from "@/lib/navigation";
 import { AppShell, type AppShellNavGroup } from "@/components/app-shell/app-shell";
 import { getPlayerBadgeCounts } from "@/lib/actions/sidebar-actions";
+import { getEnabledPlayerServiceTypes } from "@/lib/service-request-access";
 
 export default async function PlayerLayout({ children }: { children: React.ReactNode }) {
   const user = await getPlayerState();
@@ -46,7 +47,7 @@ export default async function PlayerLayout({ children }: { children: React.React
   }
 
   const isWhitelisted = user.registrationStatus === RegistrationStatus.WHITELISTED;
-  const [characterSheet, badgeMap, existingTrame] = await Promise.all([
+  const [characterSheet, badgeMap, existingTrame, enabledServiceTypes] = await Promise.all([
     prisma.characterSheet.findFirst({
       where: { playerId: user.id },
       orderBy: [{ status: "asc" }, { createdAt: "desc" }],
@@ -65,6 +66,7 @@ export default async function PlayerLayout({ children }: { children: React.React
           },
           select: { id: true },
         }),
+    isWhitelisted ? getEnabledPlayerServiceTypes() : [],
   ]);
 
   const staffCommentsCount = badgeMap["/player/character-sheet"] ?? 0;
@@ -80,6 +82,7 @@ export default async function PlayerLayout({ children }: { children: React.React
       title: group.title,
       iconKey: group.iconKey,
       items: group.items
+        .filter((item) => item.href !== "/player/services" || enabledServiceTypes.length > 0)
         .filter((item) => item.href !== "/player/writing" || isWhitelisted || existingTrame)
         .filter(
           (item) =>

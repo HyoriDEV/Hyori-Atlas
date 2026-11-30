@@ -175,7 +175,8 @@ export function ConversationChat({
   }
 
   useEffect(() => {
-    const eventSource = new EventSource(`/api/conversations/${conversationId}/stream`);
+    const streamPath = `/api/conversations/${conversationId}/stream`;
+    const eventSource = new EventSource(viewerIsStaff ? `${streamPath}?asStaff=1` : streamPath);
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
@@ -773,7 +774,7 @@ export function ConversationChat({
     setError(null);
     startTransition(async () => {
       try {
-        await editConversationMessage(messageId, editBody.trim());
+        await editConversationMessage(messageId, editBody.trim(), viewerIsStaff);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === messageId ? { ...m, body: editBody.trim(), isEdited: true } : m
@@ -804,7 +805,7 @@ export function ConversationChat({
     setError(null);
     startTransition(async () => {
       try {
-        await deleteConversationMessage(messageId);
+        await deleteConversationMessage(messageId, viewerIsStaff);
         if (viewerIsStaff) {
           setMessages((prev) =>
             prev.map((m) =>
