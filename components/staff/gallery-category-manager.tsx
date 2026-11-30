@@ -7,10 +7,9 @@ import { Tag, FloppyDisk } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { saveGalleryCategoriesConfigAction } from "@/lib/actions/gallery-actions";
 import type { GalleryCategoryItemConfig } from "@/lib/gallery-category-config";
-import { cn } from "@/lib/utils";
 
 interface GalleryCategoryManagerProps {
   initialCategories?: GalleryCategoryItemConfig[];
@@ -48,72 +47,65 @@ export function GalleryCategoryManager({ initialCategories = [] }: GalleryCatego
   };
 
   return (
-    <Card className="border-border/60">
-      <CardHeader className="flex flex-row items-center justify-between gap-3 p-4 pb-3">
-        <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-2">
-            <Tag className="text-primary size-4" />
-            <CardTitle className="text-sm font-semibold">Catégories d&apos;images</CardTitle>
-          </div>
-          <CardDescription className="text-xs">
-            Activez les catégories disponibles pour les joueurs et personnalisez leurs libellés sur
-            le site.
-          </CardDescription>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleSave}
-          disabled={isPending}
-          className="h-8 shrink-0 gap-1.5 text-xs"
-        >
-          <FloppyDisk className="size-3.5" />
-          <span>{isPending ? "Enregistrement..." : "Enregistrer les catégories"}</span>
-        </Button>
-      </CardHeader>
-
-      <CardContent className="p-4 pt-0">
-        <div className="bg-muted/10 divide-y rounded-md border">
+    <Card className="gap-0 p-0">
+      <div className="bg-muted/25 border-b px-4 py-4 sm:px-5">
+        <h3 className="font-heading flex items-center gap-2 text-lg font-semibold">
+          <Tag aria-hidden className="text-primary size-5" />
+          Catégories d’images
+        </h3>
+        <p className="text-muted-foreground mt-1 text-xs">
+          Choisissez les catégories proposées et leur libellé. Gardez au moins une catégorie active.
+        </p>
+      </div>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSave();
+        }}
+      >
+        <div className="divide-y">
           {categories.map((cat) => (
             <div
               key={cat.id}
-              className="hover:bg-muted/20 flex items-center justify-between gap-3 p-2.5 text-xs transition-colors"
+              className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:px-5"
             >
-              <div className="flex items-center gap-2.5">
-                <Switch
-                  checked={cat.enabled}
-                  onCheckedChange={(checked) => handleToggleCategory(cat.id, checked)}
-                  id={`cat-switch-${cat.id}`}
-                  className="scale-90"
-                />
-                <span className="text-muted-foreground font-mono text-[11px] uppercase">
-                  {cat.id}
-                </span>
-                <span
-                  className={cn(
-                    "text-[10px] font-medium",
-                    cat.enabled ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"
-                  )}
-                >
-                  {cat.enabled ? "Active" : "Désactivée"}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Input
-                  id={`cat-label-${cat.id}`}
-                  value={cat.label}
-                  onChange={(e) => handleLabelChange(cat.id, e.target.value)}
-                  disabled={!cat.enabled}
-                  placeholder="Libellé affiché"
-                  className="h-7 w-44 text-xs disabled:opacity-50"
-                />
-              </div>
+              <label
+                className="cursor-pointer text-sm font-medium"
+                htmlFor={`cat-switch-${cat.id}`}
+              >
+                {categoryLabels[cat.id]}
+              </label>
+              <Input
+                aria-label={`Libellé affiché pour ${categoryLabels[cat.id]}`}
+                value={cat.label}
+                onChange={(e) => handleLabelChange(cat.id, e.target.value)}
+                disabled={!cat.enabled}
+                placeholder="Libellé affiché"
+                className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1"
+              />
+              <Switch
+                id={`cat-switch-${cat.id}`}
+                checked={cat.enabled}
+                onCheckedChange={(checked) => handleToggleCategory(cat.id, checked)}
+              />
             </div>
           ))}
         </div>
-      </CardContent>
+        <div className="flex justify-end border-t px-4 py-3 sm:px-5">
+          <Button type="submit" variant="outline" disabled={isPending}>
+            <FloppyDisk />
+            {isPending ? "Enregistrement…" : "Enregistrer les catégories"}
+          </Button>
+        </div>
+      </form>
     </Card>
   );
 }
+
+const categoryLabels: Record<GalleryCategoryItemConfig["id"], string> = {
+  PAYSAGE: "Paysage",
+  SCENE_RP: "Scène RP",
+  PORTRAIT: "Portrait",
+  ARCHITECTURE: "Architecture",
+  EVENEMENT: "Événement",
+};

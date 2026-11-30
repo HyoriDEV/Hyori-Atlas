@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { Plus, PencilSimple, Trash, ShieldCheck, Tag, ArrowSquareOut } from "@phosphor-icons/react";
+import { Plus, PencilSimple, Trash, ShieldCheck, Tag, ArrowRight } from "@phosphor-icons/react";
 
 import { Role } from "@/lib/generated/prisma/enums";
 import { staffRoleLabels } from "@/lib/navigation";
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 
 interface TicketsSettingsTabProps {
   initialCategories?: TicketCategoryConfigData[];
+  onOpenDiscord: () => void;
 }
 
 const STAFF_ROLES: Role[] = [
@@ -43,7 +44,10 @@ const STAFF_ROLES: Role[] = [
   Role.DEVELOPER,
 ];
 
-export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTabProps) {
+export function TicketsSettingsTab({
+  initialCategories = [],
+  onOpenDiscord,
+}: TicketsSettingsTabProps) {
   const [categories, setCategories] = useState<TicketCategoryConfigData[]>(initialCategories);
 
   // Category Edit Modal State
@@ -221,22 +225,21 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
 
   return (
     <div className="flex flex-col gap-6">
-      {/* En-tête et info */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading text-lg font-semibold">
-            Catégories &amp; Sous-catégories de tickets
-          </h2>
-          <p className="text-muted-foreground text-xs">
-            Personnalisez les formulaires d&apos;ouverture de tickets, les guides de saisie et les
-            rôles staff assignés.
-          </p>
+          <h3 className="font-heading text-lg font-semibold">Catégories de tickets</h3>
+          <Button
+            type="button"
+            variant="link"
+            onClick={onOpenDiscord}
+            className="h-auto px-0 py-1 text-xs"
+          >
+            Configurer les notifications Discord <ArrowRight />
+          </Button>
         </div>
         <Button
           type="button"
-          variant="outline"
           size="sm"
-          className="gap-1.5 self-start text-xs sm:self-auto"
           onClick={() => {
             setEditingCategory({
               name: "",
@@ -253,32 +256,30 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
         </Button>
       </div>
 
-      {/* Rappel d'intégration Discord */}
-      <div className="border-border/60 bg-muted/30 text-muted-foreground flex items-center gap-2 rounded-md border px-3 py-2 text-xs">
-        <ArrowSquareOut className="text-primary size-4 shrink-0" />
-        <span>
-          Les salons Discord et les rôles notifiés pour la création de tickets se configurent dans
-          l&apos;onglet <strong>Discord</strong>.
-        </span>
-      </div>
-
-      {/* Liste compacte des catégories */}
       <div className="flex flex-col gap-4">
+        {categories.length === 0 && (
+          <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
+            Aucune catégorie de tickets configurée.
+          </p>
+        )}
         {categories.map((cat) => (
           <Card
             key={cat.id}
-            className={cn("border-border/60 overflow-hidden", !cat.enabled && "opacity-60")}
+            className={cn("gap-0 overflow-hidden p-0", !cat.enabled && "opacity-60")}
           >
-            <CardHeader className="bg-muted/20 p-3.5 sm:p-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <CardHeader className="bg-muted/25 grid-cols-[minmax(0,1fr)] border-b p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <Tag className="text-primary size-4 shrink-0" />
-                  <span className="text-sm font-semibold">{cat.name}</span>
-                  <Badge variant="outline" className="font-mono text-[10px]">
+                  <span className="text-base font-semibold wrap-anywhere">{cat.name}</span>
+                  <Badge
+                    variant="outline"
+                    className="max-w-full text-xs wrap-anywhere whitespace-normal"
+                  >
                     {cat.slug}
                   </Badge>
                   {!cat.enabled && (
-                    <Badge variant="destructive" className="text-[10px]">
+                    <Badge variant="destructive" className="text-xs">
                       Désactivée
                     </Badge>
                   )}
@@ -288,12 +289,12 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-7 gap-1 text-xs"
+                    className="gap-1.5"
                     onClick={() => {
                       setEditingSubcategory({
                         categoryId: cat.id,
@@ -308,13 +309,13 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
                     }}
                   >
                     <Plus className="size-3" />
-                    <span className="hidden sm:inline">Sous-catégorie</span>
+                    <span>Sous-catégorie</span>
                   </Button>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1 text-xs"
+                    className="gap-1.5"
                     onClick={() => {
                       setEditingCategory(cat);
                       setCategoryModalOpen(true);
@@ -327,7 +328,8 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="text-destructive hover:bg-destructive/10 h-7 text-xs"
+                    aria-label={`Supprimer la catégorie ${cat.name}`}
+                    className="text-destructive hover:bg-destructive/10"
                     onClick={() => handleDeleteCategory(cat)}
                   >
                     <Trash className="size-3" />
@@ -343,17 +345,17 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
             <CardContent className="flex flex-col gap-3 p-3.5 sm:p-4">
               {/* Rôles staff autorisés */}
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium">
+                <span className="text-muted-foreground flex items-center gap-1 text-xs font-medium">
                   <ShieldCheck className="text-primary size-3.5" /> Rôles staff autorisés :
                 </span>
                 {cat.allowedRoles && cat.allowedRoles.length > 0 ? (
                   cat.allowedRoles.map((r) => (
-                    <Badge key={r} variant="secondary" className="px-1.5 py-0 text-[10px]">
+                    <Badge key={r} variant="secondary" className="px-1.5 py-0 text-xs">
                       {staffRoleLabels[r] || r}
                     </Badge>
                   ))
                 ) : (
-                  <span className="text-muted-foreground text-[11px] italic">
+                  <span className="text-muted-foreground text-xs italic">
                     Tous les administrateurs
                   </span>
                 )}
@@ -365,27 +367,32 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
                   {cat.subcategories.map((sub) => (
                     <div
                       key={sub.id}
-                      className="hover:bg-muted/20 flex items-center justify-between gap-3 p-2.5 text-xs transition-colors"
+                      className="hover:bg-muted/20 flex flex-wrap items-center justify-between gap-3 p-2.5 text-xs transition-colors"
                     >
                       <div className="flex min-w-0 flex-col gap-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-foreground font-medium">{sub.name}</span>
-                          <Badge variant="outline" className="py-0 font-mono text-[9px]">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-foreground font-medium wrap-anywhere">
+                            {sub.name}
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className="max-w-full py-0 text-xs wrap-anywhere whitespace-normal"
+                          >
                             {sub.slug}
                           </Badge>
                           {!sub.enabled && (
-                            <Badge variant="destructive" className="py-0 text-[9px]">
+                            <Badge variant="destructive" className="py-0 text-xs">
                               Désactivée
                             </Badge>
                           )}
                         </div>
                         {sub.description && (
-                          <p className="text-muted-foreground max-w-md truncate text-[11px]">
+                          <p className="text-muted-foreground text-xs wrap-anywhere">
                             {sub.description}
                           </p>
                         )}
                         {sub.placeholderSubject && (
-                          <p className="text-muted-foreground/80 max-w-md truncate text-[10px] italic">
+                          <p className="text-muted-foreground text-xs wrap-anywhere italic">
                             Sujet : {sub.placeholderSubject}
                           </p>
                         )}
@@ -396,7 +403,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-6 px-2 text-[11px]"
+                          className="px-2"
                           onClick={() => {
                             setEditingSubcategory(sub);
                             setSubcategoryModalOpen(true);
@@ -409,7 +416,8 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="text-destructive hover:bg-destructive/10 h-6 w-6 p-0"
+                          aria-label={`Supprimer la sous-catégorie ${sub.name}`}
+                          className="text-destructive hover:bg-destructive/10"
                           onClick={() => handleDeleteSubcategory(sub)}
                         >
                           <Trash className="size-3" />
@@ -430,7 +438,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
 
       {/* MODALE : ÉDITION CATÉGORIE */}
       <Dialog open={categoryModalOpen} onOpenChange={setCategoryModalOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {editingCategory?.id ? "Modifier la catégorie" : "Nouvelle catégorie de ticket"}
@@ -514,6 +522,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
             <div className="flex items-center justify-between pt-2">
               <span className="text-sm">Catégorie active (visible à la création)</span>
               <Switch
+                aria-label="Catégorie active"
                 checked={editingCategory?.enabled ?? true}
                 onCheckedChange={(checked) =>
                   setEditingCategory((p) => ({ ...p, enabled: checked }))
@@ -535,7 +544,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
 
       {/* MODALE : ÉDITION SOUS-CATÉGORIE */}
       <Dialog open={subcategoryModalOpen} onOpenChange={setSubcategoryModalOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {editingSubcategory?.id ? "Modifier la sous-catégorie" : "Nouvelle sous-catégorie"}
@@ -554,7 +563,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="sub-slug">Slug</Label>
+                <Label htmlFor="sub-slug">Identifiant technique</Label>
                 <Input
                   id="sub-slug"
                   value={editingSubcategory?.slug || ""}
@@ -579,9 +588,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sub-placeholder-subject">
-                Placeholder du sujet (suggestion pour le joueur)
-              </Label>
+              <Label htmlFor="sub-placeholder-subject">Exemple de sujet pour le joueur</Label>
               <Input
                 id="sub-placeholder-subject"
                 value={editingSubcategory?.placeholderSubject || ""}
@@ -593,9 +600,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="sub-placeholder-desc">
-                Placeholder du message (guidage pour le joueur)
-              </Label>
+              <Label htmlFor="sub-placeholder-desc">Indication dans le champ du message</Label>
               <Textarea
                 rows={3}
                 id="sub-placeholder-desc"
@@ -610,6 +615,7 @@ export function TicketsSettingsTab({ initialCategories = [] }: TicketsSettingsTa
             <div className="flex items-center justify-between pt-2">
               <span className="text-sm">Sous-catégorie active</span>
               <Switch
+                aria-label="Sous-catégorie active"
                 checked={editingSubcategory?.enabled ?? true}
                 onCheckedChange={(checked) =>
                   setEditingSubcategory((p) => ({ ...p, enabled: checked }))

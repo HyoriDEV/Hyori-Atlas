@@ -2,11 +2,34 @@
 
 import { useActionState, useState, useTransition, useMemo } from "react";
 import { toast } from "sonner";
-import { Check, UploadSimple, Trash, ArrowsClockwise } from "@phosphor-icons/react";
+import {
+  Check,
+  UploadSimple,
+  Trash,
+  ArrowsClockwise,
+  FloppyDisk,
+  ClockCounterClockwise,
+  UsersThree,
+  Scroll,
+  Hourglass,
+  Article,
+  HardDrives,
+  Images,
+  Storefront,
+  GlobeHemisphereWest,
+  Pulse,
+  VideoCamera,
+  type Icon,
+} from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  SettingsNavigation,
+  SettingsSectionHeading,
+  type SettingsSectionId,
+} from "./settings-sections";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { saveGlobalSettingsAction } from "@/lib/actions/settings-actions";
 import { uploadCountdownVideoAction } from "@/lib/actions/countdown-video-actions";
@@ -60,6 +83,7 @@ export function SettingsForm({
   initialGalleryCategories = [],
   initialTicketCategories = [],
 }: SettingsFormProps) {
+  const [active, setActive] = useState<SettingsSectionId>("modules");
   const { initialDate, initialTime } = useMemo(() => {
     if (!defaultValues.countdownTargetDate) return { initialDate: "", initialTime: "18:00" };
     try {
@@ -105,7 +129,7 @@ export function SettingsForm({
     return `${datePart}T${timePart || "00:00"}`;
   }, [datePart, timePart]);
 
-  const setPreset = (type: "tonight" | "tomorrow" | "weekend" | "in3days" | "in1week") => {
+  const setPreset = (type: (typeof datePresets)[number]["id"]) => {
     const now = new Date();
     const target = new Date();
     const pad = (n: number) => String(n).padStart(2, "0");
@@ -195,683 +219,646 @@ export function SettingsForm({
     }
   }, [defaultValues.updatedAt]);
 
-  return (
-    <form action={formAction} className="flex flex-col gap-6">
-      <Tabs defaultValue="modules" className="w-full gap-6">
-        <TabsList className="bg-muted/50 p-1">
-          <TabsTrigger value="modules">Modules</TabsTrigger>
-          <TabsTrigger value="pages">Pages</TabsTrigger>
-          <TabsTrigger value="countdown">Accueil</TabsTrigger>
-          <TabsTrigger value="minecraft">Minecraft</TabsTrigger>
-          <TabsTrigger value="retention">Rétention & Alertes</TabsTrigger>
-          <TabsTrigger value="tickets">Tickets</TabsTrigger>
-          <TabsTrigger value="discord">Discord</TabsTrigger>
-        </TabsList>
+  function selectSection(id: SettingsSectionId) {
+    setActive(id);
+    requestAnimationFrame(() => {
+      document.getElementById("settings-heading")?.scrollIntoView({ block: "nearest" });
+    });
+  }
 
-        {/* 1. MODULES */}
-        <TabsContent value="modules" keepMounted={true} className="flex flex-col gap-6">
-          <div className="bg-card divide-y rounded-lg border">
-            <SettingRow
-              name="registrationEnabled"
-              label="Inscriptions (via Discord)"
-              defaultChecked={defaultValues.registrationEnabled}
-            />
-            <SettingRow
-              name="interviewBookingEnabled"
-              label="Réservation d'entretiens Whitelist"
-              defaultChecked={defaultValues.interviewBookingEnabled}
-            />
-            <SettingRow
-              name="ticketCreationEnabled"
-              label="Ouverture de tickets"
-              defaultChecked={defaultValues.ticketCreationEnabled}
-            />
-            <SettingRow
-              name="rpTrackingAccessEnabled"
-              label="Accès au Suivi RP"
-              defaultChecked={defaultValues.rpTrackingAccessEnabled}
-            />
-            <SettingRow
-              name="chapterWritingEnabled"
-              label="Écriture de narration (Chapitres)"
-              defaultChecked={defaultValues.chapterWritingEnabled}
-            />
-            <SettingRow
-              name="bdaReportSubmissionEnabled"
-              label="Soumission de rapports BDA"
-              defaultChecked={defaultValues.bdaReportSubmissionEnabled}
+  const globalSection = active !== "discord" && active !== "tickets";
+
+  return (
+    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
+      <SettingsNavigation active={active} onSelect={selectSection} />
+      <section id="settings-detail" aria-labelledby="settings-heading" className="min-w-0">
+        <SettingsSectionHeading active={active} />
+        <form
+          action={formAction}
+          hidden={!globalSection}
+          onInvalidCapture={(event) => {
+            const field = event.target;
+            if (!(field instanceof HTMLInputElement)) return;
+            const section = field.closest<HTMLElement>("[data-settings-section]");
+            if (!section?.hidden) return;
+            event.preventDefault();
+            if (event.currentTarget.querySelector(":invalid") !== field) return;
+            setActive(section.dataset.settingsSection as SettingsSectionId);
+            requestAnimationFrame(() => {
+              field.focus();
+              field.reportValidity();
+            });
+          }}
+        >
+          {/* Tous les champs globaux restent montés pour la sauvegarde commune. */}
+          <div hidden={active !== "modules"} className="space-y-4">
+            <SettingsCard title="Admissions et assistance" icon={UsersThree}>
+              <SettingRow
+                name="registrationEnabled"
+                label="Inscriptions via Discord"
+                defaultChecked={defaultValues.registrationEnabled}
+              />
+              <SettingRow
+                name="interviewBookingEnabled"
+                label="Réservation d’entretiens whitelist"
+                defaultChecked={defaultValues.interviewBookingEnabled}
+              />
+              <SettingRow
+                name="ticketCreationEnabled"
+                label="Ouverture de tickets"
+                defaultChecked={defaultValues.ticketCreationEnabled}
+              />
+            </SettingsCard>
+            <SettingsCard title="Jeu de rôle" icon={Scroll}>
+              <SettingRow
+                name="rpTrackingAccessEnabled"
+                label="Accès au suivi RP"
+                defaultChecked={defaultValues.rpTrackingAccessEnabled}
+              />
+              <SettingRow
+                name="chapterWritingEnabled"
+                label="Écriture de chapitres"
+                defaultChecked={defaultValues.chapterWritingEnabled}
+              />
+              <SettingRow
+                name="bdaReportSubmissionEnabled"
+                label="Soumission de rapports BDA"
+                defaultChecked={defaultValues.bdaReportSubmissionEnabled}
+              />
+            </SettingsCard>
+          </div>
+          <div hidden={active !== "services"}>
+            <ServiceModuleSettings
+              key={defaultValues.disabledServiceTypes.join(",")}
+              initialDisabledTypes={defaultValues.disabledServiceTypes}
+              isSaving={isPending}
             />
           </div>
-          <ServiceModuleSettings
-            key={defaultValues.disabledServiceTypes.join(",")}
-            initialDisabledTypes={defaultValues.disabledServiceTypes}
-            isSaving={isPending}
-          />
-        </TabsContent>
-
-        {/* 2. PAGES (Fusion Pages publiques & Galerie) */}
-        <TabsContent value="pages" keepMounted={true} className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <span className="text-muted-foreground px-1 text-xs font-semibold tracking-wider uppercase">
-              Pages publiques
-            </span>
-            <div className="bg-card divide-y rounded-lg border">
+          <div hidden={active !== "pages"}>
+            <SettingsCard title="Visibilité des pages" icon={GlobeHemisphereWest}>
               <SettingRow
                 name="publicNewsEnabled"
-                label="Page Actualités (/news)"
+                label="Actualités"
+                detail="/news"
                 defaultChecked={defaultValues.publicNewsEnabled ?? true}
               />
               <SettingRow
                 name="publicRulesEnabled"
-                label="Page Règlement (/rules)"
+                label="Règlement"
+                detail="/rules"
                 defaultChecked={defaultValues.publicRulesEnabled ?? true}
               />
               <SettingRow
                 name="publicLoreEnabled"
-                label="Page Univers & Lore (/lore)"
+                label="Univers et lore"
+                detail="/lore"
                 defaultChecked={defaultValues.publicLoreEnabled ?? true}
               />
               <SettingRow
                 name="publicGalleryEnabled"
-                label="Page Galerie (/gallery)"
+                label="Galerie"
+                detail="/gallery"
                 defaultChecked={defaultValues.publicGalleryEnabled ?? true}
               />
-            </div>
+            </SettingsCard>
           </div>
-
-          <div className="flex flex-col gap-2">
-            <span className="text-muted-foreground px-1 text-xs font-semibold tracking-wider uppercase">
-              Paramètres de la galerie
-            </span>
-            <div className="bg-card divide-y rounded-lg border">
+          <div hidden={active !== "gallery"} data-settings-section="gallery">
+            <SettingsCard title="Publication des captures" icon={Images}>
               <SettingRow
                 name="gallerySubmissionsEnabled"
-                label="Autoriser les soumissions de captures"
+                label="Autoriser les soumissions"
                 defaultChecked={defaultValues.gallerySubmissionsEnabled ?? true}
               />
               <SettingRow
                 name="galleryAutoApprove"
-                label="Publication automatique (sans modération préalable)"
+                label="Publier automatiquement"
+                detail="Les captures sont publiées dès leur soumission, sans validation du staff."
                 defaultChecked={defaultValues.galleryAutoApprove ?? false}
               />
-              <div className="flex items-center justify-between p-4">
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">Limite quotidienne par joueur</span>
-                  <span className="text-muted-foreground text-xs">
-                    Nombre maximum de captures qu&apos;un joueur peut soumettre par jour
-                  </span>
-                </div>
-                <input
+              <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
+                <label htmlFor="galleryMaxDailyUploads" className="text-sm font-medium">
+                  Captures par joueur et par jour
+                </label>
+                <Input
                   type="number"
+                  id="galleryMaxDailyUploads"
                   name="galleryMaxDailyUploads"
-                  min="1"
-                  max="50"
+                  min={1}
+                  max={50}
                   defaultValue={defaultValues.galleryMaxDailyUploads ?? 5}
-                  className="border-input bg-background w-20 rounded-md border px-3 py-1.5 text-right text-sm font-medium"
+                  className="w-20 shrink-0"
                 />
               </div>
-            </div>
+            </SettingsCard>
           </div>
-
-          {/* Interface compacte pour les catégories d'images */}
-          <GalleryCategoryManager initialCategories={initialGalleryCategories} />
-        </TabsContent>
-
-        {/* 3. ACCUEIL & COMPTE À REBOURS */}
-        <TabsContent value="countdown" keepMounted={true} className="flex flex-col gap-6">
-          {/* Section Compte à rebours */}
-          <Card className="border-border/60">
-            <CardHeader className="p-4 pb-3 sm:p-5 sm:pb-4">
-              <div
-                onClick={() => setCountdownEnabled(!countdownEnabled)}
-                className="flex cursor-pointer items-center justify-between select-none"
-              >
-                <div className="flex flex-col gap-0.5">
-                  <CardTitle className="text-sm font-semibold">
-                    Activer le compte à rebours sur l&apos;accueil
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Affiche un minuteur décomptant le temps restant jusqu&apos;à la date
-                    d&apos;échéance sur la page d&apos;accueil.
-                  </CardDescription>
-                </div>
-                <div onClick={(e) => e.stopPropagation()} className="flex items-center">
-                  <Switch
-                    id="countdownEnabled"
-                    name="countdownEnabled"
-                    value="true"
-                    checked={countdownEnabled}
-                    onCheckedChange={setCountdownEnabled}
-                  />
-                </div>
+          <div
+            hidden={active !== "countdown"}
+            data-settings-section="countdown"
+            className="space-y-4"
+          >
+            <SettingsCard title="Compte à rebours" icon={Hourglass}>
+              <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
+                <label htmlFor="countdownEnabled" className="cursor-pointer text-sm font-medium">
+                  Afficher le minuteur sur l’accueil
+                </label>
+                <Switch
+                  id="countdownEnabled"
+                  name="countdownEnabled"
+                  value="true"
+                  checked={countdownEnabled}
+                  onCheckedChange={setCountdownEnabled}
+                />
               </div>
-            </CardHeader>
+              <input
+                type="hidden"
+                id="countdownTargetDate"
+                name="countdownTargetDate"
+                value={combinedTargetDate}
+              />
 
-            <input
-              type="hidden"
-              id="countdownTargetDate"
-              name="countdownTargetDate"
-              value={combinedTargetDate}
-            />
-
-            {countdownEnabled ? (
-              <CardContent className="border-t p-4 pt-4 sm:p-5 sm:pt-4">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground text-xs font-medium">
-                      Date &amp; heure d&apos;échéance
-                    </span>
-                    {datePart && (
-                      <button
-                        type="button"
-                        onClick={clearDate}
-                        className="text-muted-foreground hover:text-destructive text-xs transition-colors hover:underline"
-                      >
-                        Effacer la date
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setPreset("tonight")}
-                      className="border-border bg-muted/30 hover:bg-muted text-foreground/80 rounded-md border px-2.5 py-1 text-xs transition-colors"
-                    >
-                      Ce soir (20h)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreset("tomorrow")}
-                      className="border-border bg-muted/30 hover:bg-muted text-foreground/80 rounded-md border px-2.5 py-1 text-xs transition-colors"
-                    >
-                      Demain (18h)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreset("weekend")}
-                      className="border-border bg-muted/30 hover:bg-muted text-foreground/80 rounded-md border px-2.5 py-1 text-xs transition-colors"
-                    >
-                      Ce samedi (18h)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreset("in3days")}
-                      className="border-border bg-muted/30 hover:bg-muted text-foreground/80 rounded-md border px-2.5 py-1 text-xs transition-colors"
-                    >
-                      +3 jours
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreset("in1week")}
-                      className="border-border bg-muted/30 hover:bg-muted text-foreground/80 rounded-md border px-2.5 py-1 text-xs transition-colors"
-                    >
-                      +1 semaine
-                    </button>
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                      type="date"
-                      value={datePart}
-                      onChange={(e) => setDatePart(e.target.value)}
-                      className="border-input bg-background focus:ring-ring w-full cursor-pointer rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                    <input
-                      type="time"
-                      value={timePart}
-                      onChange={(e) => setTimePart(e.target.value)}
-                      className="border-input bg-background focus:ring-ring w-full cursor-pointer rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            ) : (
-              <CardContent className="p-4 pt-0 sm:p-5 sm:pt-0">
-                <p className="text-muted-foreground text-xs italic">
-                  Le compte à rebours est actuellement désactivé. La page d&apos;accueil affichera
-                  le contenu ci-dessous sans minuteur.
-                </p>
-              </CardContent>
-            )}
-          </Card>
-
-          {/* Section Contenu & Médias */}
-          <Card className="border-border/60">
-            <CardHeader className="p-4 pb-2 sm:p-5 sm:pb-3">
-              <CardTitle className="text-sm font-semibold">
-                Contenu &amp; Médias de l&apos;accueil
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Personnalisez les textes de présentation et la vidéo d&apos;arrière-plan de la page
-                d&apos;accueil.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 p-4 pt-2 sm:p-5 sm:pt-3">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="countdownBadgeText"
-                    className="text-muted-foreground text-xs font-medium"
-                  >
-                    En-tête éditorial
-                  </label>
-                  <input
-                    type="text"
-                    id="countdownBadgeText"
-                    name="countdownBadgeText"
-                    defaultValue={
-                      defaultValues.countdownBadgeText || "Hyori RP — Lancement Officiel"
-                    }
-                    placeholder="Hyori RP — Lancement Officiel"
-                    className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="countdownTitle"
-                    className="text-muted-foreground text-xs font-medium"
-                  >
-                    Titre principal
-                  </label>
-                  <input
-                    type="text"
-                    id="countdownTitle"
-                    name="countdownTitle"
-                    defaultValue={defaultValues.countdownTitle || "Lancement Officiel de Hyori RP"}
-                    placeholder="Lancement Officiel de Hyori RP"
-                    className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="countdownSubtitle"
-                    className="text-muted-foreground text-xs font-medium"
-                  >
-                    Sous-titre
-                  </label>
-                  <input
-                    type="text"
-                    id="countdownSubtitle"
-                    name="countdownSubtitle"
-                    defaultValue={
-                      defaultValues.countdownSubtitle ??
-                      "Le compte à rebours est lancé. Préparez-vous à entrer dans l'histoire."
-                    }
-                    placeholder="Sous-titre"
-                    className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="countdownDiscordUrl"
-                    className="text-muted-foreground text-xs font-medium"
-                  >
-                    Lien d&apos;invitation Discord
-                  </label>
-                  <input
-                    type="url"
-                    id="countdownDiscordUrl"
-                    name="countdownDiscordUrl"
-                    defaultValue={defaultValues.countdownDiscordUrl || "https://discord.gg/hyori"}
-                    placeholder="https://discord.gg/hyori"
-                    className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Vidéo d'ambiance */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground text-xs font-medium">
-                    Vidéo d&apos;arrière-plan
-                  </span>
-
-                  <div className="bg-muted inline-flex rounded-md border p-0.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setVideoType("URL")}
-                      className={cn(
-                        "rounded px-2.5 py-0.5 font-medium transition-all",
-                        videoType === "URL"
-                          ? "bg-background text-foreground shadow-2xs"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      Lien URL / YouTube
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVideoType("FILE")}
-                      className={cn(
-                        "rounded px-2.5 py-0.5 font-medium transition-all",
-                        videoType === "FILE"
-                          ? "bg-background text-foreground shadow-2xs"
-                          : "text-muted-foreground hover:text-foreground"
-                      )}
-                    >
-                      Fichier local
-                    </button>
-                  </div>
-                </div>
-
-                <input type="hidden" name="countdownVideoType" value={videoType} />
-                <input type="hidden" name="countdownVideoUrl" value={videoUrl} />
-
-                {videoType === "URL" ? (
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      value={videoUrl}
-                      onChange={(e) => setVideoUrl(e.target.value)}
-                      placeholder="https://www.youtube.com/watch?v=... ou lien direct .mp4"
-                      className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                    {videoUrl && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setVideoUrl("")}
-                      >
-                        <Trash className="text-destructive size-4" />
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <label className="border-input bg-muted/30 hover:bg-muted/50 flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-4 py-2 text-xs font-medium transition-colors">
-                      <UploadSimple className="text-muted-foreground size-4" />
-                      <span>
-                        {isUploadingVideo ? "Téléversement..." : "Sélectionner un fichier vidéo"}
+              {countdownEnabled ? (
+                <CardContent className="border-t p-4 pt-4 sm:p-5 sm:pt-4">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground text-xs font-medium">
+                        Date &amp; heure d&apos;échéance
                       </span>
-                      <input
-                        type="file"
-                        accept="video/mp4,video/webm,video/ogg,video/quicktime"
-                        onChange={handleFileUpload}
-                        disabled={isUploadingVideo}
-                        className="sr-only"
-                      />
-                    </label>
-                    {videoUrl && (
-                      <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                        <Check className="size-3.5 text-emerald-500" />
-                        <span className="max-w-[240px] truncate">{videoUrl}</span>
+                      {datePart && (
                         <button
                           type="button"
-                          onClick={() => setVideoUrl("")}
-                          className="text-destructive ml-1 hover:underline"
+                          onClick={clearDate}
+                          className="text-muted-foreground hover:text-destructive text-xs transition-colors hover:underline"
                         >
-                          Supprimer
+                          Effacer la date
                         </button>
-                      </div>
-                    )}
-                  </div>
-                )}
+                      )}
+                    </div>
 
-                {videoUrl && (
-                  <div className="relative aspect-video max-h-44 w-full overflow-hidden rounded-md border bg-black">
-                    {videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be") ? (
-                      <iframe
-                        src={
-                          videoUrl.includes("youtu.be/")
-                            ? `https://www.youtube-nocookie.com/embed/${videoUrl.split("youtu.be/")[1]?.split("?")[0]}?autoplay=0&controls=1`
-                            : `https://www.youtube-nocookie.com/embed/${videoUrl.split("v=")[1]?.split("&")[0]}?autoplay=0&controls=1`
-                        }
-                        title="Prévisualisation"
-                        className="h-full w-full border-0"
+                    <div className="flex flex-wrap gap-1.5">
+                      {datePresets.map(({ id, label }) => (
+                        <Button
+                          key={id}
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setPreset(id)}
+                        >
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input
+                        type="date"
+                        aria-label="Date d’échéance"
+                        value={datePart}
+                        onChange={(e) => setDatePart(e.target.value)}
                       />
-                    ) : (
-                      <video controls muted className="h-full w-full object-cover">
-                        <source src={videoUrl} />
-                      </video>
-                    )}
+                      <Input
+                        type="time"
+                        aria-label="Heure d’échéance"
+                        value={timePart}
+                        onChange={(e) => setTimePart(e.target.value)}
+                      />
+                    </div>
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+                </CardContent>
+              ) : null}
+            </SettingsCard>
+            <SettingsCard title="Présentation de l’accueil" icon={Article}>
+              <CardContent className="space-y-4 p-4 sm:p-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="countdownBadgeText"
+                      className="text-muted-foreground text-xs font-medium"
+                    >
+                      En-tête éditorial
+                    </label>
+                    <Input
+                      type="text"
+                      id="countdownBadgeText"
+                      name="countdownBadgeText"
+                      defaultValue={
+                        defaultValues.countdownBadgeText || "Hyori RP — Lancement Officiel"
+                      }
+                      placeholder="Hyori RP — Lancement Officiel"
+                    />
+                  </div>
 
-        {/* 4. MINECRAFT */}
-        <TabsContent value="minecraft" keepMounted={true}>
-          <Card>
-            <CardContent className="space-y-4 pt-6">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="minecraftServerAddress"
-                    className="text-muted-foreground text-xs font-medium"
-                  >
-                    Adresse du serveur (IP ou domaine)
-                  </label>
-                  <input
-                    type="text"
-                    id="minecraftServerAddress"
-                    name="minecraftServerAddress"
-                    defaultValue={defaultValues.minecraftServerAddress}
-                    placeholder="auth.hyori-rp.fr"
-                    className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 font-mono text-sm focus:ring-2 focus:outline-none"
-                  />
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="countdownTitle"
+                      className="text-muted-foreground text-xs font-medium"
+                    >
+                      Titre principal
+                    </label>
+                    <Input
+                      type="text"
+                      id="countdownTitle"
+                      name="countdownTitle"
+                      defaultValue={
+                        defaultValues.countdownTitle || "Lancement Officiel de Hyori RP"
+                      }
+                      placeholder="Lancement Officiel de Hyori RP"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="countdownSubtitle"
+                      className="text-muted-foreground text-xs font-medium"
+                    >
+                      Sous-titre
+                    </label>
+                    <Input
+                      type="text"
+                      id="countdownSubtitle"
+                      name="countdownSubtitle"
+                      defaultValue={
+                        defaultValues.countdownSubtitle ??
+                        "Le compte à rebours est lancé. Préparez-vous à entrer dans l'histoire."
+                      }
+                      placeholder="Sous-titre"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="countdownDiscordUrl"
+                      className="text-muted-foreground text-xs font-medium"
+                    >
+                      Lien d&apos;invitation Discord
+                    </label>
+                    <Input
+                      type="url"
+                      id="countdownDiscordUrl"
+                      name="countdownDiscordUrl"
+                      defaultValue={defaultValues.countdownDiscordUrl || "https://discord.gg/hyori"}
+                      placeholder="https://discord.gg/hyori"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </SettingsCard>
+            <SettingsCard title="Vidéo d’arrière-plan" icon={VideoCamera}>
+              <CardContent className="p-4 sm:p-5">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-muted-foreground text-xs font-medium">
+                      Source de la vidéo
+                    </span>
+
+                    <div className="bg-muted inline-flex rounded-md border p-0.5 text-xs">
+                      <button
+                        type="button"
+                        aria-pressed={videoType === "URL"}
+                        onClick={() => setVideoType("URL")}
+                        className={cn(
+                          "rounded px-2.5 py-0.5 font-medium transition-all",
+                          videoType === "URL"
+                            ? "bg-background text-foreground shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        Lien URL / YouTube
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={videoType === "FILE"}
+                        onClick={() => setVideoType("FILE")}
+                        className={cn(
+                          "rounded px-2.5 py-0.5 font-medium transition-all",
+                          videoType === "FILE"
+                            ? "bg-background text-foreground shadow-2xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        Fichier local
+                      </button>
+                    </div>
+                  </div>
+
+                  <input type="hidden" name="countdownVideoType" value={videoType} />
+                  <input type="hidden" name="countdownVideoUrl" value={videoUrl} />
+
+                  {videoType === "URL" ? (
+                    <div className="flex gap-2">
+                      <Input
+                        type="url"
+                        aria-label="Adresse de la vidéo"
+                        value={videoUrl}
+                        onChange={(e) => setVideoUrl(e.target.value)}
+                        placeholder="https://www.youtube.com/watch?v=... ou lien direct .mp4"
+                      />
+                      {videoUrl && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Retirer la vidéo"
+                          onClick={() => setVideoUrl("")}
+                        >
+                          <Trash className="text-destructive size-4" />
+                        </Button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="has-focus-visible:ring-ring border-input bg-muted/30 hover:bg-muted/50 flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-4 py-2 text-xs font-medium transition-colors has-focus-visible:ring-2">
+                        <UploadSimple className="text-muted-foreground size-4" />
+                        <span>
+                          {isUploadingVideo ? "Téléversement..." : "Sélectionner un fichier vidéo"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                          onChange={handleFileUpload}
+                          disabled={isUploadingVideo}
+                          className="sr-only"
+                        />
+                      </label>
+                      {videoUrl && (
+                        <div className="text-muted-foreground flex min-w-0 items-center gap-2 text-xs">
+                          <Check className="size-3.5 text-emerald-500" />
+                          <span className="min-w-0 truncate">{videoUrl}</span>
+                          <button
+                            type="button"
+                            onClick={() => setVideoUrl("")}
+                            className="text-destructive ml-1 hover:underline"
+                          >
+                            Supprimer
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {videoUrl && (
+                    <div className="relative aspect-video w-full max-w-lg overflow-hidden rounded-md border bg-black">
+                      {videoUrl.includes("youtube.com") || videoUrl.includes("youtu.be") ? (
+                        <iframe
+                          src={
+                            videoUrl.includes("youtu.be/")
+                              ? `https://www.youtube-nocookie.com/embed/${videoUrl.split("youtu.be/")[1]?.split("?")[0]}?autoplay=0&controls=1`
+                              : `https://www.youtube-nocookie.com/embed/${videoUrl.split("v=")[1]?.split("&")[0]}?autoplay=0&controls=1`
+                          }
+                          title="Prévisualisation"
+                          className="h-full w-full border-0"
+                        />
+                      ) : (
+                        <video controls muted className="h-full w-full object-cover">
+                          <source src={videoUrl} />
+                        </video>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </SettingsCard>
+          </div>
+          <div
+            hidden={active !== "minecraft"}
+            data-settings-section="minecraft"
+            className="space-y-4"
+          >
+            <SettingsCard title="Connexion au serveur" icon={HardDrives}>
+              <CardContent className="space-y-4 p-4 sm:p-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="minecraftServerAddress"
+                      className="text-muted-foreground text-xs font-medium"
+                    >
+                      Adresse du serveur (IP ou domaine)
+                    </label>
+                    <Input
+                      type="text"
+                      id="minecraftServerAddress"
+                      name="minecraftServerAddress"
+                      defaultValue={defaultValues.minecraftServerAddress}
+                      placeholder="auth.hyori-rp.fr"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="minecraftServerVersion"
+                      className="text-muted-foreground text-xs font-medium"
+                    >
+                      Version recommandée
+                    </label>
+                    <Input
+                      type="text"
+                      id="minecraftServerVersion"
+                      name="minecraftServerVersion"
+                      defaultValue={defaultValues.minecraftServerVersion}
+                      placeholder="1.21.11"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <label
-                    htmlFor="minecraftServerVersion"
+                    htmlFor="minecraftAuthCommand"
                     className="text-muted-foreground text-xs font-medium"
                   >
-                    Version recommandée
+                    Préfixe de commande de liaison en jeu
                   </label>
-                  <input
-                    type="text"
-                    id="minecraftServerVersion"
-                    name="minecraftServerVersion"
-                    defaultValue={defaultValues.minecraftServerVersion}
-                    placeholder="1.21.11"
-                    className="border-input bg-background focus:ring-ring w-full rounded-md border px-3 py-2 font-mono text-sm focus:ring-2 focus:outline-none"
-                  />
+                  <div className="flex items-center">
+                    <span className="border-input bg-muted text-muted-foreground flex h-9 items-center rounded-l-md border border-r-0 px-3 text-sm">
+                      /
+                    </span>
+                    <Input
+                      type="text"
+                      id="minecraftAuthCommand"
+                      name="minecraftAuthCommand"
+                      defaultValue={defaultValues.minecraftAuthCommand}
+                      placeholder="auth"
+                      className="rounded-l-none"
+                    />
+                  </div>
                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="minecraftAuthCommand"
-                  className="text-muted-foreground text-xs font-medium"
+              </CardContent>
+            </SettingsCard>
+            <SettingsCard title="Skins des joueurs" icon={ArrowsClockwise}>
+              <CardContent className="px-4 pb-4 sm:px-5">
+                <div className="flex flex-col gap-3 pt-4">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col">
+                      <span className="text-sm font-medium">Synchronisation des skins</span>
+                      <span className="text-muted-foreground text-xs">
+                        La synchronisation s’effectue toutes les heures. Vous pouvez aussi la lancer
+                        manuellement.
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isSyncingSkins}
+                      onClick={handleSyncAllSkins}
+                      className="mt-2 shrink-0 sm:mt-0"
+                    >
+                      <ArrowsClockwise className={cn("size-4", isSyncingSkins && "animate-spin")} />
+                      <span>
+                        {isSyncingSkins
+                          ? "Synchronisation en cours..."
+                          : "Synchroniser tous les skins"}
+                      </span>
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </SettingsCard>
+          </div>
+          <div hidden={active !== "retention"} data-settings-section="retention">
+            <SettingsCard title="Seuils de détection" icon={Pulse}>
+              {retentionFields.map(({ name, label, description, min, max, fallback, unit }) => (
+                <div
+                  key={name}
+                  className="grid items-center gap-3 px-4 py-3.5 sm:grid-cols-[1fr_7.5rem] sm:gap-6 sm:px-5"
                 >
-                  Préfixe de commande de liaison en jeu
-                </label>
-                <div className="flex items-center">
-                  <span className="border-input bg-muted text-muted-foreground flex h-9 items-center rounded-l-md border border-r-0 px-3 font-mono text-sm">
-                    /
-                  </span>
-                  <input
-                    type="text"
-                    id="minecraftAuthCommand"
-                    name="minecraftAuthCommand"
-                    defaultValue={defaultValues.minecraftAuthCommand}
-                    placeholder="auth"
-                    className="border-input bg-background focus:ring-ring h-9 w-full rounded-r-md border px-3 py-1.5 font-mono text-sm focus:ring-2 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Synchronisation des skins Minecraft */}
-              <div className="flex flex-col gap-3 border-t pt-4">
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-col">
-                    <span className="text-sm font-medium">Synchronisation des skins</span>
-                    <span className="text-muted-foreground text-xs">
-                      Tâche automatique planifiée toutes les 1h. Vous pouvez également forcer la
-                      synchronisation de tous les skins maintenant.
+                  <div>
+                    <label htmlFor={name} className="text-sm font-medium">
+                      {label}
+                    </label>
+                    <p
+                      id={name + "-hint"}
+                      className="text-muted-foreground mt-0.5 text-xs leading-relaxed"
+                    >
+                      {description}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id={name}
+                      type="number"
+                      name={name}
+                      min={min}
+                      max={max}
+                      aria-describedby={name + "-hint " + name + "-unit"}
+                      defaultValue={defaultValues[name] ?? fallback}
+                      className="w-20"
+                    />
+                    <span id={name + "-unit"} className="text-muted-foreground text-xs">
+                      {unit}
                     </span>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isSyncingSkins}
-                    onClick={handleSyncAllSkins}
-                    className="mt-2 shrink-0 sm:mt-0"
-                  >
-                    <ArrowsClockwise className={cn("size-4", isSyncingSkins && "animate-spin")} />
-                    <span>
-                      {isSyncingSkins
-                        ? "Synchronisation en cours..."
-                        : "Synchroniser tous les skins"}
-                    </span>
-                  </Button>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* 5. DISCORD */}
-        <TabsContent value="discord" keepMounted={true}>
+              ))}
+            </SettingsCard>
+          </div>
+          <div className="bg-background/95 sticky bottom-0 z-10 mt-4 flex flex-wrap items-center justify-between gap-3 border-t py-3 backdrop-blur">
+            {lastUpdatedFormatted && (
+              <span className="text-muted-foreground inline-flex items-center gap-2 text-xs">
+                <ClockCounterClockwise aria-hidden className="size-4 shrink-0" /> Dernière
+                sauvegarde globale le {lastUpdatedFormatted}
+              </span>
+            )}
+            <Button type="submit" className="ml-auto" disabled={isPending || isUploadingVideo}>
+              <FloppyDisk />
+              {isPending ? "Enregistrement…" : "Enregistrer les paramètres"}
+            </Button>
+          </div>
+        </form>
+        <div hidden={active !== "gallery"} className="mt-5">
+          <GalleryCategoryManager initialCategories={initialGalleryCategories} />
+        </div>
+        <div hidden={active !== "discord"}>
           <DiscordSettingsTab initialTemplates={initialDiscordTemplates} />
-        </TabsContent>
+        </div>
+        <div hidden={active !== "tickets"}>
+          <TicketsSettingsTab
+            initialCategories={initialTicketCategories}
+            onOpenDiscord={() => selectSection("discord")}
+          />
+        </div>
+      </section>
+    </div>
+  );
+}
 
-        {/* 6. TICKETS */}
-        <TabsContent value="tickets" keepMounted={true}>
-          <TicketsSettingsTab initialCategories={initialTicketCategories} />
-        </TabsContent>
+const datePresets = [
+  { id: "tonight", label: "Ce soir (20h)" },
+  { id: "tomorrow", label: "Demain (18h)" },
+  { id: "weekend", label: "Ce samedi (18h)" },
+  { id: "in3days", label: "+3 jours" },
+  { id: "in1week", label: "+1 semaine" },
+] as const;
 
-        {/* 7. RÉTENTION & ALERTES JOUEURS */}
-        <TabsContent value="retention" keepMounted={true}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Seuils de Détection du Décrochage Joueur</CardTitle>
-              <CardDescription>
-                Ces critères globaux déterminent l&apos;attribution automatique des badges d&apos;alerte sur les profils et l&apos;alimentation du tableau d&apos;intervention prioritaire des statistiques.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-6 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <label htmlFor="retentionGhostDays" className="text-xs font-medium">
-                    👻 Nouveau fantôme (jours sans connexion)
-                  </label>
-                  <p className="text-muted-foreground text-xs">
-                    Nombre de jours consécutifs après validation de la whitelist sans aucune session pour classer le joueur comme fantôme.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      id="retentionGhostDays"
-                      name="retentionGhostDays"
-                      min={1}
-                      max={60}
-                      defaultValue={defaultValues.retentionGhostDays ?? 7}
-                      className="border-input bg-background focus:ring-ring w-32 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                    <span className="text-muted-foreground text-xs">jours</span>
-                  </div>
-                </div>
+const retentionFields = [
+  {
+    name: "retentionGhostDays",
+    label: "Nouveau fantôme",
+    description: "Délai après la validation de la whitelist sans première connexion.",
+    min: 1,
+    max: 60,
+    fallback: 7,
+    unit: "jours",
+  },
+  {
+    name: "retentionEstablishedHours",
+    label: "Joueur établi",
+    description:
+      "Temps de jeu cumulé à partir duquel les alertes d’absence et de décrochage s’appliquent.",
+    min: 1,
+    max: 500,
+    fallback: 10,
+    unit: "h",
+  },
+  {
+    name: "retentionDropPercentage",
+    label: "Décrochage sévère",
+    description:
+      "Baisse du temps de jeu sur les sept derniers jours par rapport aux sept jours précédents.",
+    min: 10,
+    max: 95,
+    fallback: 50,
+    unit: "%",
+  },
+  {
+    name: "retentionAbsenceDays",
+    label: "Absence anormale",
+    description: "Durée sans connexion avant de signaler l’absence d’un joueur établi.",
+    min: 1,
+    max: 90,
+    fallback: 7,
+    unit: "jours",
+  },
+  {
+    name: "retentionInactiveDays",
+    label: "Inactivité confirmée",
+    description: "Durée sans connexion avant de classer un joueur whitelisté comme inactif.",
+    min: 7,
+    max: 365,
+    fallback: 14,
+    unit: "jours",
+  },
+] as const;
 
-                <div className="space-y-2">
-                  <label htmlFor="retentionEstablishedHours" className="text-xs font-medium">
-                    ⭐ Joueur établi (heures historiques minimales)
-                  </label>
-                  <p className="text-muted-foreground text-xs">
-                    Volume minimum d&apos;heures de jeu cumulées pour être considéré comme un joueur régulier suivi pour absence ou déclin.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      id="retentionEstablishedHours"
-                      name="retentionEstablishedHours"
-                      min={1}
-                      max={500}
-                      defaultValue={defaultValues.retentionEstablishedHours ?? 10}
-                      className="border-input bg-background focus:ring-ring w-32 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                    <span className="text-muted-foreground text-xs">heures</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="retentionDropPercentage" className="text-xs font-medium">
-                    🔻 Décrochage sévère (chute d&apos;activité minimale)
-                  </label>
-                  <p className="text-muted-foreground text-xs">
-                    Pourcentage de baisse du temps de jeu sur les 7 derniers jours comparé aux 7 jours précédents pour un joueur établi.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      id="retentionDropPercentage"
-                      name="retentionDropPercentage"
-                      min={10}
-                      max={95}
-                      defaultValue={defaultValues.retentionDropPercentage ?? 50}
-                      className="border-input bg-background focus:ring-ring w-32 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                    <span className="text-muted-foreground text-xs">% de baisse</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="retentionAbsenceDays" className="text-xs font-medium">
-                    ⚠️ Absence anormale (jours d&apos;absence)
-                  </label>
-                  <p className="text-muted-foreground text-xs">
-                    Jours sans aucune connexion pour un joueur établi avant déclenchement de l&apos;alerte d&apos;absence.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      id="retentionAbsenceDays"
-                      name="retentionAbsenceDays"
-                      min={1}
-                      max={90}
-                      defaultValue={defaultValues.retentionAbsenceDays ?? 7}
-                      className="border-input bg-background focus:ring-ring w-32 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                    <span className="text-muted-foreground text-xs">jours</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="retentionInactiveDays" className="text-xs font-medium">
-                    💤 Inactif confirmé (délai de churn)
-                  </label>
-                  <p className="text-muted-foreground text-xs">
-                    Nombre de jours consécutifs sans connexion pour catégoriser un joueur whitelisté comme inactif confirmé.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      id="retentionInactiveDays"
-                      name="retentionInactiveDays"
-                      min={7}
-                      max={365}
-                      defaultValue={defaultValues.retentionInactiveDays ?? 14}
-                      className="border-input bg-background focus:ring-ring w-32 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:outline-none"
-                    />
-                    <span className="text-muted-foreground text-xs">jours</span>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* BARRE DE SAUVEGARDE ÉPURÉE */}
-      <div className="flex items-center justify-between border-t pt-4">
-        <span className="text-muted-foreground text-xs">
-          {lastUpdatedFormatted ? `Dernière sauvegarde : ${lastUpdatedFormatted}` : ""}
+function SettingsCard({
+  title,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  icon: Icon;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card className="gap-0 p-0">
+      <div className="bg-muted/25 flex items-center gap-3 border-b px-4 py-3 sm:px-5">
+        <span className="bg-primary/8 text-primary flex size-8 shrink-0 items-center justify-center rounded-md">
+          <Icon aria-hidden weight="duotone" className="size-5" />
         </span>
-        <Button type="submit" disabled={isPending || isUploadingVideo}>
-          {isPending ? "Enregistrement..." : "Enregistrer les modifications"}
-        </Button>
+        <h3 className="font-heading text-lg font-semibold">{title}</h3>
       </div>
-    </form>
+      <div className="divide-y">{children}</div>
+    </Card>
   );
 }
 
@@ -883,93 +870,96 @@ function ServiceModuleSettings({
   isSaving: boolean;
 }) {
   const [disabledTypes, setDisabledTypes] = useState(initialDisabledTypes);
-  const enabledCount = serviceDefinitions.filter(({ type }) => !disabledTypes.includes(type)).length;
+  const enabledCount = serviceDefinitions.filter(
+    ({ type }) => !disabledTypes.includes(type)
+  ).length;
 
   return (
-    <div className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-semibold">Services</h2>
-      <p className="text-muted-foreground px-1 text-xs">
-        Ces réglages contrôlent l’accès côté joueur. Le staff peut toujours consulter et traiter les
-        demandes depuis son espace.
-      </p>
-      <div className="bg-card divide-y rounded-lg border">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-          <span className="text-sm font-medium" aria-live="polite">
-            Services ouverts aux joueurs ({enabledCount}/{serviceDefinitions.length})
-          </span>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isSaving || enabledCount === serviceDefinitions.length}
-              onClick={() => setDisabledTypes([])}
-            >
-              Tout activer
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isSaving || enabledCount === 0}
-              onClick={() => setDisabledTypes(serviceDefinitions.map(({ type }) => type))}
-            >
-              Tout désactiver
-            </Button>
-          </div>
+    <SettingsCard title="Demandes de services" icon={Storefront}>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <span className="text-sm font-medium" aria-live="polite">
+          {enabledCount} / {serviceDefinitions.length} services ouverts
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSaving || enabledCount === serviceDefinitions.length}
+            onClick={() => setDisabledTypes([])}
+          >
+            Tout activer
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSaving || enabledCount === 0}
+            onClick={() => setDisabledTypes(serviceDefinitions.map(({ type }) => type))}
+          >
+            Tout désactiver
+          </Button>
         </div>
-        {serviceDefinitions.map(({ type, label }) => {
-          const enabled = !disabledTypes.includes(type);
-          return (
-            <div key={type} className="flex items-center justify-between gap-4 p-4">
-              <span className="text-sm font-medium">{label}</span>
-              <input type="hidden" name={serviceModuleFieldName(type)} value={String(enabled)} />
-              <Switch
-                aria-label={label}
-                disabled={isSaving}
-                checked={enabled}
-                onCheckedChange={(nextEnabled) =>
-                  setDisabledTypes((previous) =>
-                    nextEnabled ? previous.filter((entry) => entry !== type) : [...previous, type]
-                  )
-                }
-              />
-            </div>
-          );
-        })}
       </div>
-    </div>
+      {serviceDefinitions.map(({ type, label }) => {
+        const enabled = !disabledTypes.includes(type);
+        return (
+          <div key={type} className="flex items-center justify-between gap-4 p-4">
+            <span className="text-sm font-medium">{label}</span>
+            <input type="hidden" name={serviceModuleFieldName(type)} value={String(enabled)} />
+            <Switch
+              aria-label={label}
+              disabled={isSaving}
+              checked={enabled}
+              onCheckedChange={(nextEnabled) =>
+                setDisabledTypes((previous) =>
+                  nextEnabled ? previous.filter((entry) => entry !== type) : [...previous, type]
+                )
+              }
+            />
+          </div>
+        );
+      })}
+    </SettingsCard>
   );
 }
 
-// Ligne de réglage épurée
 function SettingRow({
   name,
   label,
+  detail,
   defaultChecked = false,
 }: {
   name: string;
   label: string;
+  detail?: string;
   defaultChecked?: boolean;
 }) {
   const [checked, setChecked] = useState(defaultChecked);
-
   return (
-    <div
-      onClick={() => setChecked(!checked)}
-      className="hover:bg-muted/40 flex cursor-pointer items-center justify-between p-4 transition-colors select-none"
-    >
-      <span className="text-sm font-medium">{label}</span>
-      <div onClick={(e) => e.stopPropagation()} className="flex items-center">
-        <Switch
-          id={`setting-${name}`}
-          aria-label={label}
-          name={name}
-          value="true"
-          checked={checked}
-          onCheckedChange={setChecked}
-        />
+    <div className="hover:bg-muted/25 relative flex items-center justify-between gap-4 px-4 py-3.5 transition-colors sm:px-5">
+      <div>
+        <label
+          htmlFor={name}
+          className="cursor-pointer text-sm font-medium after:absolute after:inset-0"
+        >
+          {label}
+        </label>
+        {detail && (
+          <p id={name + "-hint"} className="text-muted-foreground text-xs">
+            {detail}
+          </p>
+        )}
       </div>
+      <Switch
+        id={name}
+        aria-describedby={detail ? name + "-hint" : undefined}
+        name={name}
+        value="true"
+        checked={checked}
+        onCheckedChange={setChecked}
+        className="relative"
+      />
     </div>
   );
 }
