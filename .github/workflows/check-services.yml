@@ -1,0 +1,26 @@
+name: Verif build services (temporaire)
+
+on:
+  push:
+    branches:
+      - check/services
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prisma generate
+      - name: Lint (fichiers Services)
+        continue-on-error: true
+        run: npx eslint app/player/services app/staff/services components/services components/player/services components/staff/services lib/service-requests.ts lib/service-request-access.ts lib/actions/service-request-actions.ts lib/navigation.ts lib/actions/sidebar-actions.ts lib/discord-template-constants.ts components/staff/discord-settings-tab.tsx
+      - name: Build (comme Dockerfile.prod)
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NODE_ENV: production
+        run: npm run build
