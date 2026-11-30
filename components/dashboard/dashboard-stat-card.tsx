@@ -24,6 +24,7 @@ import {
   Gavel,
   Kanban,
   TerminalWindow,
+  Storefront,
   Image as PhosphorImage,
 } from "@phosphor-icons/react/dist/ssr";
 import type { VariantProps } from "class-variance-authority";
@@ -56,6 +57,7 @@ const iconMap: Record<NavIconKey | "user" | "shield-check", typeof Flag> = {
   kanban: Kanban,
   image: PhosphorImage,
   terminal: TerminalWindow,
+  storefront: Storefront,
 };
 
 export interface DashboardStatCardProps {

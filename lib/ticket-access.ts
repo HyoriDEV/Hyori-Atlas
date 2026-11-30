@@ -3,7 +3,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { ConversationType, Role, TicketCategory, TicketStatus } from "@/lib/generated/prisma/enums";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { allStaffRoles, rpTrackingStaffRoles } from "@/lib/navigation";
+import { allStaffRoles, rpTrackingStaffRoles, serviceStaffRoles } from "@/lib/navigation";
 
 export interface TicketAccessUser {
   id: string;
@@ -139,6 +139,9 @@ export async function canAccessConversationAsStaff(
   }
   if (conversation.type === ConversationType.RP_TRACKING) {
     return rpTrackingStaffRoles.includes(user.role);
+  }
+  if (conversation.type === ConversationType.SERVICE) {
+    return serviceStaffRoles.includes(user.role);
   }
   const count = await prisma.ticket.count({
     where: { AND: [{ conversationId }, ticketAccessWhere(user)] },

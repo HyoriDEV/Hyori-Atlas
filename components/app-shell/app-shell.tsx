@@ -30,6 +30,7 @@ import {
   Kanban,
   MagnifyingGlass,
   TerminalWindow,
+  Storefront,
   Image as PhosphorImage,
 } from "@phosphor-icons/react";
 
@@ -94,6 +95,7 @@ const iconMap: Record<NavIconKey, typeof Flag> = {
   kanban: Kanban,
   image: PhosphorImage,
   terminal: TerminalWindow,
+  storefront: Storefront,
 };
 
 export interface AppShellNavEntry {

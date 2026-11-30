@@ -77,6 +77,22 @@ enum TicketStatus {
 enum ConversationType {
   TICKET
   RP_TRACKING
+  SERVICE
+}
+
+/// Types de services demandables depuis l'espace joueur (section Services).
+enum ServiceType {
+  MATERIAL_ORDER
+  BUILD_PRINT
+  CUSTOM_TRAME
+}
+
+enum ServiceRequestStatus {
+  PENDING
+  IN_PROGRESS
+  DONE
+  REFUSED
+  CANCELLED
 }
 
 enum MessageAuthorType {
@@ -193,6 +209,8 @@ model User {
   createdStaffTopics      StaffTopic[]                  @relation("StaffTopicCreator")
   rpTrackingGroupMemberships RpTrackingGroupMember[]    @relation("RpTrackingGroupMemberships")
   createdRpTrackingGroups RpTrackingGroup[]             @relation("RpTrackingGroupCreator")
+  serviceRequests         ServiceRequest[]              @relation("ServiceRequestPlayer")
+  handledServiceRequests  ServiceRequest[]              @relation("ServiceRequestHandler")
 
   @@index([rpGroupId])
   @@map("users")
@@ -568,6 +586,7 @@ model Conversation {
 
   ticket          Ticket?
   rpTrackingGroup RpTrackingGroup?
+  serviceRequest  ServiceRequest?
 
   lastHandledAt   DateTime?
   lastHandledById String?
@@ -1132,4 +1151,30 @@ model GalleryTaggedUser {
   @@id([galleryItemId, userId])
   @@index([userId])
   @@map("gallery_tagged_users")
+}
+
+/// Demande de service (commande de matériaux, print de construction, trame sur mesure).
+/// Séparée des tickets ; `details` contient les réponses du formulaire (clé de champ -> texte).
+model ServiceRequest {
+  id             String               @id @default(cuid())
+  playerId       String
+  type           ServiceType
+  status         ServiceRequestStatus @default(PENDING)
+  title          String               @db.VarChar(120)
+  details        Json
+  conversationId String               @unique
+  handledById    String?
+  lastMessageAt  DateTime             @default(now())
+  closedAt       DateTime?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  player       User         @relation("ServiceRequestPlayer", fields: [playerId], references: [id], onDelete: Cascade)
+  handledBy    User?        @relation("ServiceRequestHandler", fields: [handledById], references: [id], onDelete: SetNull)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([status, lastMessageAt])
+  @@index([type, status])
+  @@index([playerId])
+  @@map("service_requests")
 }
