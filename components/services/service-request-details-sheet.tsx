@@ -1,55 +1,60 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ListBullets } from "@phosphor-icons/react";
+import { ListBullets, X } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 
-/** Détails de la demande sur petit écran (le panneau latéral n'est visible qu'en `lg`). */
 export function ServiceRequestDetailsSheet({
+  title,
+  badges,
   children,
-  className,
 }: {
+  title: string;
+  badges: ReactNode;
   children: ReactNode;
-  className?: string;
 }) {
   return (
     <Sheet>
       <SheetTrigger
         render={
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn(
-              "h-8 shrink-0 gap-1 px-2 text-xs font-medium shadow-2xs sm:gap-1.5 sm:px-2.5",
-              className
-            )}
-            title="Voir les détails de la demande"
-          >
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2 text-xs sm:px-3">
             <ListBullets className="text-muted-foreground size-4 shrink-0" />
-            <span className="hidden sm:inline">Détails</span>
+            Voir la demande
           </Button>
         }
       />
-      <SheetContent side="right" className="flex h-full w-full flex-col p-0 sm:max-w-md">
-        <SheetHeader className="border-border/50 shrink-0 border-b p-4">
-          <SheetTitle className="font-heading text-base font-semibold">
-            Détails de la demande
-          </SheetTitle>
-          <SheetDescription className="text-muted-foreground text-xs">
-            Formulaire envoyé au staff
-          </SheetDescription>
-        </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">{children}</div>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none"
+      >
+        <div className="flex shrink-0 justify-end px-4 pt-3 sm:px-6">
+          <SheetClose
+            render={<Button variant="ghost" size="icon" aria-label="Fermer la demande" />}
+          >
+            <X />
+          </SheetClose>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6">
+          <div className="mx-auto flex max-w-xl flex-col gap-5">
+            <SheetHeader className="gap-2.5 p-0">
+              <SheetTitle className="text-xl leading-snug font-semibold wrap-anywhere">
+                {title}
+              </SheetTitle>
+              {badges}
+            </SheetHeader>
+            {children}
+          </div>
+        </div>
       </SheetContent>
     </Sheet>
   );

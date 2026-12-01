@@ -45,6 +45,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TablePagination } from "@/components/dashboard/table-pagination";
+import { ViewTabs } from "@/components/dashboard/view-tabs";
 import { TableSearchFilters } from "@/components/dashboard/ticket-filters";
 import { NewServiceRequestDialog } from "@/components/services/new-service-request-dialog";
 import { TicketTableRow } from "@/components/dashboard/ticket-table-row";
@@ -63,14 +64,14 @@ const SERVICE_VIEWS = ["open", "closed"] as const;
 type ServiceView = (typeof SERVICE_VIEWS)[number];
 const DEFAULT_SERVICE_VIEW: ServiceView = "open";
 
-const SERVICE_TYPES = [
+const SERVICE_TYPE_TABS = [
   { value: ServiceType.CUSTOM_TRAME, label: "Trames" },
   { value: ServiceType.MATERIAL_ORDER, label: "Matériaux" },
   { value: ServiceType.BUILD_PRINT, label: "Prints" },
   { value: ServiceType.CUSTOM_ITEM, label: "Items" },
   { value: ServiceType.DEV_SUGGESTION, label: "Suggestions" },
 ];
-const SERVICE_TYPE_FILTERS = ["all", ...SERVICE_TYPES.map(({ value }) => value)] as const;
+const SERVICE_TYPE_FILTERS = ["all", ...SERVICE_TYPE_TABS.map(({ value }) => value)] as const;
 type ServiceTypeFilter = "all" | ServiceType;
 
 function isServiceView(value: unknown): value is ServiceView {
@@ -220,35 +221,41 @@ export default async function ServicesStaffListPage(props: PageProps) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-2xl font-semibold">Services</h1>
-        <NewServiceRequestDialog availablePlayers={availablePlayers} enabledTypes={enabledTypes} />
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <TableSearchFilters
+            query={query}
+            filters={[
+              {
+                param: "tab",
+                label: "Statut de la demande",
+                value: view,
+                defaultValue: DEFAULT_SERVICE_VIEW,
+                items: [
+                  { value: "open", label: `À traiter (${openCount})` },
+                  { value: "closed", label: `Closes (${closedCount})` },
+                ],
+              },
+            ]}
+          />
+          <NewServiceRequestDialog
+            availablePlayers={availablePlayers}
+            enabledTypes={enabledTypes}
+          />
+        </div>
       </div>
 
-      <TableSearchFilters
-        query={query}
-        filters={[
-          {
-            param: "tab",
-            label: "Statut de la demande",
-            value: view,
-            defaultValue: DEFAULT_SERVICE_VIEW,
-            items: [
-              { value: "open", label: `À traiter (${openCount})` },
-              { value: "closed", label: `Closes (${closedCount})` },
-            ],
-          },
-          {
-            param: "type",
-            label: "Type de service",
-            value: typeFilter,
-            defaultValue: "all",
-            items: [
-              { value: "all", label: `Tous les services (${totalForView})` },
-              ...SERVICE_TYPES.map(({ value, label }) => ({
-                value,
-                label: `${label} (${countByType.get(value) ?? 0})`,
-              })),
-            ],
-          },
+      <ViewTabs<ServiceTypeFilter>
+        mobileSelect
+        paramName="type"
+        activeView={typeFilter}
+        defaultView="all"
+        tabs={[
+          { value: "all", label: "Tous", count: totalForView },
+          ...SERVICE_TYPE_TABS.map(({ value, label }) => ({
+            value,
+            label,
+            count: countByType.get(value) ?? 0,
+          })),
         ]}
       />
 
