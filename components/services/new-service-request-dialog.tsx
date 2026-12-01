@@ -250,7 +250,7 @@ export function NewServiceRequestDialog({
       }}
     >
       <DialogTrigger render={<Button disabled={!enabledDefinitions.length} />}>
-        Créer une demande de service
+        Ouvrir une demande
       </DialogTrigger>
       <DialogContent
         showCloseButton={!isPending}
@@ -258,7 +258,7 @@ export function NewServiceRequestDialog({
       >
         <form className="flex min-h-0 flex-col" onSubmit={handleSubmit}>
           <DialogHeader className="shrink-0 gap-4 border-b px-4 pt-4 pr-11 pb-3 sm:px-6 sm:pt-5 sm:pr-12">
-            <DialogTitle className="text-xl">Créer une demande de service</DialogTitle>
+            <DialogTitle className="text-xl">Ouvrir une demande</DialogTitle>
             <DialogDescription className="sr-only">
               {isStaff
                 ? "Sélectionne un joueur et un service, puis renseigne les détails de la demande."
