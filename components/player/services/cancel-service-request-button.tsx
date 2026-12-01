@@ -49,9 +49,12 @@ export function CancelServiceRequestButton({
         className={cn("h-8 gap-1 px-2 text-xs font-medium sm:gap-1.5 sm:px-3", className)}
         onClick={() => setOpen(true)}
         disabled={isPending}
+        aria-label="Annuler la demande"
       >
         <X className="size-3.5" />
-        <span>Annuler la demande</span>
+        <span>
+          Annuler<span className="hidden min-[375px]:inline"> la demande</span>
+        </span>
       </Button>
 
       <AlertDialog open={open} onOpenChange={setOpen}>

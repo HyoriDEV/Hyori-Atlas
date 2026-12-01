@@ -46,12 +46,7 @@ export function MaterialCounterEditor({
 
   return (
     <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
-      <Label
-        htmlFor={inputId}
-        className="text-muted-foreground text-[11px] tracking-wide uppercase"
-      >
-        Comptoir attribué
-      </Label>
+      <Label htmlFor={inputId}>Comptoir attribué</Label>
       <Select
         items={materialCounterOptions}
         value={counter}

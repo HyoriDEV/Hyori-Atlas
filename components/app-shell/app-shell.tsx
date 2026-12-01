@@ -212,6 +212,7 @@ export function AppShell({
           item.href === "/player" ||
           item.href === "/staff" ||
           item.href === "/staff/tickets" ||
+          item.href === "/staff/services" ||
           item.href === "/staff/backlog";
         return isExactRoot
           ? pathname === item.href
@@ -221,6 +222,8 @@ export function AppShell({
   const isConversationPage = Boolean(
     (pathname?.startsWith("/staff/tickets/") && pathname !== "/staff/tickets") ||
     (pathname?.startsWith("/player/tickets/") && pathname !== "/player/tickets") ||
+    pathname?.startsWith("/staff/services/") ||
+    pathname?.startsWith("/player/services/") ||
     (pathname?.startsWith("/staff/rp-tracking/") && pathname !== "/staff/rp-tracking") ||
     pathname === "/player/rp-tracking" ||
     pathname === "/staff/backlog" ||
