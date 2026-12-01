@@ -3,9 +3,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 
-import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { registrationStatusBadgeVariant } from "@/lib/atlas-status";
 import { registrationStatusLabels } from "@/lib/navigation";
 import type { StaffPlayerPreview } from "@/lib/staff-player-preview";
 import { cn } from "@/lib/utils";
@@ -80,9 +78,9 @@ export function PlayerPreviewLink({
               <span className="text-muted-foreground wrap-break-word">
                 {playerPreview.className ?? "Aucune classe attribuée"}
               </span>
-              <Badge variant={registrationStatusBadgeVariant(playerPreview.registrationStatus)}>
+              <span className="text-muted-foreground wrap-break-word">
                 {registrationStatusLabels[playerPreview.registrationStatus]}
-              </Badge>
+              </span>
             </div>
           ) : (
             <span className="text-muted-foreground">

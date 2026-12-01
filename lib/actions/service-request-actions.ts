@@ -37,7 +37,6 @@ import {
   materialCounterOptions,
   openServiceStatuses,
   serviceStatusLabels,
-  serviceTypeLabels,
   serviceTypeShortLabels,
 } from "@/lib/service-requests";
 
@@ -269,8 +268,8 @@ async function persistServiceRequest(
   const now = new Date();
   const notifyPlayer = staff !== undefined && staff.id !== player.id;
   const openingMessage = staff
-    ? `Demande créée par l’équipe staff pour ${getDisplayName(player)} (${serviceTypeLabels[type]}).`
-    : `Demande créée par ${getDisplayName(player)} (${serviceTypeLabels[type]}). Le staff te répond ici.`;
+    ? `Demande créée par l’équipe staff pour ${getDisplayName(player)}.`
+    : `Demande créée par ${getDisplayName(player)}.`;
   const request = await prisma.serviceRequest.create({
     data: {
       player: { connect: { id: player.id } },

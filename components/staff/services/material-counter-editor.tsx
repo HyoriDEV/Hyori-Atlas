@@ -45,8 +45,8 @@ export function MaterialCounterEditor({
   }
 
   return (
-    <form className="flex flex-col gap-1.5" onSubmit={handleSubmit}>
-      <Label htmlFor={inputId} className="text-sm font-semibold">
+    <form className="flex w-full max-w-sm flex-col gap-1.5" onSubmit={handleSubmit}>
+      <Label htmlFor={inputId} className="text-muted-foreground text-xs leading-snug font-medium">
         Comptoir attribué
       </Label>
       <div className="flex flex-wrap items-center gap-2">
@@ -71,6 +71,7 @@ export function MaterialCounterEditor({
           size="sm"
           variant="outline"
           type="submit"
+          className="text-xs/relaxed"
           disabled={!counter || counter === assignedCounter || isPending}
         >
           {isPending ? "Enregistrement…" : "Enregistrer"}
