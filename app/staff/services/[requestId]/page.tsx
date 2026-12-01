@@ -3,18 +3,23 @@ import { notFound } from "next/navigation";
 
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { Role } from "@/lib/generated/prisma/enums";
+import { Role, ServiceType } from "@/lib/generated/prisma/enums";
 import { serviceStaffRoles } from "@/lib/navigation";
 import { formatDate } from "@/lib/date";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { sendStaffServiceRequestMessage } from "@/lib/actions/service-request-actions";
-import { isServiceRequestClosed, serviceTypeLabels } from "@/lib/service-requests";
+import {
+  isServiceRequestClosed,
+  readServiceDetails,
+  serviceTypeLabels,
+} from "@/lib/service-requests";
 import { Badge } from "@/components/ui/badge";
 import { AtlasBackButton } from "@/components/dashboard/atlas-back-button";
 import { ConversationChat } from "@/components/conversations/conversation-chat";
 import { ServiceRequestDetails } from "@/components/services/service-request-details";
 import { ServiceRequestDetailsSheet } from "@/components/services/service-request-details-sheet";
 import { ServiceStatusActions } from "@/components/staff/services/service-status-actions";
+import { MaterialCounterEditor } from "@/components/staff/services/material-counter-editor";
 import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 import { getStaffPlayerPreview, staffPlayerPreviewSheets } from "@/lib/staff-player-preview";
 
@@ -53,6 +58,7 @@ export default async function ServiceRequestStaffDetailPage({
         select: {
           minecraftUsername: true,
           discordDisplayName: true,
+          registrationStatus: true,
           characterSheets: staffPlayerPreviewSheets,
         },
       },
@@ -94,6 +100,7 @@ export default async function ServiceRequestStaffDetailPage({
     ? (request.handledBy.minecraftUsername ?? request.handledBy.discordDisplayName)
     : null;
   const isClosed = isServiceRequestClosed(request.status);
+  const assignedCounter = readServiceDetails(request.details).assignedCounter ?? null;
 
   const details = (
     <ServiceRequestDetails
@@ -102,7 +109,17 @@ export default async function ServiceRequestStaffDetailPage({
       details={request.details}
       createdAt={request.createdAt}
       closedAt={request.closedAt}
+      viewer="staff"
       handledByName={handledByName}
+      counterEditor={
+        request.type === ServiceType.MATERIAL_ORDER && !isClosed ? (
+          <MaterialCounterEditor
+            key={assignedCounter}
+            requestId={request.id}
+            assignedCounter={assignedCounter}
+          />
+        ) : undefined
+      }
     />
   );
 
@@ -118,7 +135,7 @@ export default async function ServiceRequestStaffDetailPage({
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <PlayerPreviewLink
                 href={`/staff/atlas/${request.playerId}`}
-                preview={getStaffPlayerPreview(request.player.characterSheets)}
+                preview={getStaffPlayerPreview(request.player)}
                 className="hover:text-foreground font-medium"
               >
                 {playerName}

@@ -238,6 +238,7 @@ export default async function TicketsStaffListPage(props: PageProps) {
               minecraftUsername: true,
               discordDisplayName: true,
               discordAvatarUrl: true,
+              registrationStatus: true,
               characterSheets: staffPlayerPreviewSheets,
             },
           },
@@ -469,7 +470,7 @@ export default async function TicketsStaffListPage(props: PageProps) {
                         )}
                         <PlayerPreviewLink
                           href={ticketHref}
-                          preview={getStaffPlayerPreview(ticket.player.characterSheets)}
+                          preview={getStaffPlayerPreview(ticket.player)}
                           className="font-medium"
                         >
                           {playerName}

@@ -113,6 +113,7 @@ export function GroupWorkspace({
             initialMessages={group.messages}
             viewerId={viewerId}
             viewerIsStaff={true}
+            showPlayerPreviews
             sendAction={sendStaffConversationMessage}
             emptyBadge="Début des échanges pour ce groupe RP."
             className="min-h-0 flex-1"

@@ -31,6 +31,7 @@ export interface ServiceField {
   placeholder?: string;
   help?: string;
   options?: ServiceFieldOption[];
+  playerAccess?: "read-only" | "hidden";
   /** Pré-remplissage côté joueur : nom RP du personnage actif. */
   prefill?: "characterName";
 }
@@ -45,24 +46,35 @@ export interface ServiceDefinition {
   fields: ServiceField[];
 }
 
+export const materialCounterOptions = [
+  { value: "port", label: "Port" },
+  { value: "banque", label: "Banque" },
+];
+
 export const serviceDefinitions: ServiceDefinition[] = [
   {
     type: ServiceType.MATERIAL_ORDER,
     label: "Commande de matériaux",
     shortLabel: "Matériaux",
-    description: "Commander des matériaux au port ou à la banque.",
+    description: "Demander des matériaux pour un projet RP.",
     titleLabel: "Objet de la commande",
     titlePlaceholder: "Ex. : Bois et pierre pour l'atelier",
     fields: [
       {
-        key: "counter",
-        label: "Comptoir",
+        key: "assignedCounter",
+        label: "Comptoir attribué",
         kind: "choice",
-        required: true,
-        options: [
-          { value: "port", label: "Port" },
-          { value: "banque", label: "Banque" },
-        ],
+        required: false,
+        options: materialCounterOptions,
+        playerAccess: "read-only",
+      },
+      {
+        key: "counter",
+        label: "Comptoir demandé à l’origine",
+        kind: "choice",
+        required: false,
+        options: materialCounterOptions,
+        playerAccess: "hidden",
       },
       {
         key: "character",
@@ -84,7 +96,7 @@ export const serviceDefinitions: ServiceDefinition[] = [
         label: "Paiement prévu",
         kind: "text",
         required: false,
-        placeholder: "Ex. : 3 pièces d'argent, payées au retrait",
+        playerAccess: "hidden",
       },
       {
         key: "notes",
@@ -122,7 +134,7 @@ export const serviceDefinitions: ServiceDefinition[] = [
         label: "Étapes souhaitées",
         kind: "text",
         required: false,
-        placeholder: "Ex. : 4 étapes, une par soir de RP",
+        playerAccess: "hidden",
       },
       {
         key: "rpJustification",
@@ -298,6 +310,10 @@ export function getServiceFieldMaxLength(field: ServiceField): number {
   return field.kind === "textarea" ? SERVICE_TEXTAREA_MAX_LENGTH : SERVICE_TEXT_MAX_LENGTH;
 }
 
+export function getPlayerServiceFormFields(definition: ServiceDefinition): ServiceField[] {
+  return definition.fields.filter((field) => !field.playerAccess);
+}
+
 export const serviceTypeLabels: Record<ServiceType, string> = {
   [ServiceType.MATERIAL_ORDER]: "Commande de matériaux",
   [ServiceType.BUILD_PRINT]: "Print de construction",
@@ -375,13 +391,15 @@ export interface ServiceDetailEntry {
 /** Réponses dans l'ordre du formulaire, valeurs de choix traduites en libellés. */
 export function getServiceDetailEntries(
   type: ServiceType,
-  details: unknown
+  details: unknown,
+  viewer: "player" | "staff" = "staff"
 ): ServiceDetailEntry[] {
   const definition = getServiceDefinition(type);
   const values = readServiceDetails(details);
   const entries: ServiceDetailEntry[] = [];
 
   for (const field of definition.fields) {
+    if (viewer === "player" && field.playerAccess === "hidden") continue;
     const raw = values[field.key]?.trim();
     if (!raw) continue;
     const option = field.options?.find((candidate) => candidate.value === raw);

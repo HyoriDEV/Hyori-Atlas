@@ -195,7 +195,7 @@ export default async function RpTrackingStaffDetailPage(props: {
         discordUsername: player.discordUsername,
         discordAvatarUrl: player.discordAvatarUrl,
       }}
-      playerPreview={getStaffPlayerPreview(player.characterSheets)}
+      playerPreview={getStaffPlayerPreview(player)}
       handledState={{
         isPending,
         isHandledWithoutReply,

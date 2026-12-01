@@ -77,6 +77,7 @@ export default async function TicketStaffDetailPage({
         select: {
           minecraftUsername: true,
           discordDisplayName: true,
+          registrationStatus: true,
           characterSheets: staffPlayerPreviewSheets,
         },
       },
@@ -180,7 +181,7 @@ export default async function TicketStaffDetailPage({
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <PlayerPreviewLink
                 href={`/staff/atlas/${ticket.playerId}`}
-                preview={getStaffPlayerPreview(ticket.player.characterSheets)}
+                preview={getStaffPlayerPreview(ticket.player)}
                 className="hover:text-foreground font-medium"
               >
                 {playerName}
@@ -267,6 +268,7 @@ export default async function TicketStaffDetailPage({
             initialMessages={messages.map((m) => serializeConversationMessage(m, true))}
             viewerId={staffUser.id}
             viewerIsStaff
+            showPlayerPreviews
             refreshOnNewMessage={Boolean(ticket.suspendedAt)}
             unreadSince={previousReadAt?.toISOString() ?? null}
             sendAction={async (cId, body, imageUrl) => {

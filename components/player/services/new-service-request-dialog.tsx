@@ -1,21 +1,38 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, Hammer, Lightbulb, Package, Scroll, Sparkle } from "@phosphor-icons/react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle,
+  Hammer,
+  Lightbulb,
+  Package,
+  Scroll,
+  Sparkle,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import { createServiceRequest } from "@/lib/actions/service-request-actions";
 import { ServiceType } from "@/lib/generated/prisma/enums";
 import {
   SERVICE_TITLE_MAX_LENGTH,
+  getPlayerServiceFormFields,
   getServiceFieldMaxLength,
   serviceDefinitions,
-  type ServiceDefinition,
+  type ServiceField,
 } from "@/lib/service-requests";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -36,26 +53,88 @@ const serviceTypeIcons: Record<ServiceType, typeof Package> = {
   [ServiceType.CUSTOM_ITEM]: Sparkle,
 };
 
-function StepNumber({ value }: { value: number }) {
-  return (
-    <span className="bg-primary text-primary-foreground flex size-5 items-center justify-center rounded-full text-[11px] font-bold">
-      {value}
-    </span>
-  );
+const steps = [
+  { id: "category", label: "Catégorie" },
+  { id: "details", label: "Détails" },
+] as const;
+
+type Step = (typeof steps)[number]["id"];
+
+interface RequestDraft {
+  type: ServiceType;
+  title: string;
+  values: Record<string, string>;
 }
 
-function buildInitialValues(
-  definition: ServiceDefinition | undefined,
-  characterName?: string | null
-): Record<string, string> {
-  const values: Record<string, string> = {};
-  if (!definition) return values;
-  for (const field of definition.fields) {
-    if (field.prefill === "characterName" && characterName) {
-      values[field.key] = characterName;
-    }
-  }
-  return values;
+function ServiceFieldInput({
+  field,
+  value,
+  onChange,
+  disabled,
+}: {
+  field: ServiceField;
+  value: string;
+  onChange: (value: string) => void;
+  disabled: boolean;
+}) {
+  const id = useId();
+  const options = field.options ?? [];
+  const descriptionId = field.help ? `${id}-help` : undefined;
+  const textProps = {
+    id,
+    "aria-describedby": descriptionId,
+    value,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      onChange(event.target.value),
+    required: field.required,
+    maxLength: getServiceFieldMaxLength(field),
+    placeholder: field.placeholder,
+    disabled,
+  };
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id} className="text-sm">
+        {field.label}
+        {!field.required && (
+          <span className="text-muted-foreground text-xs font-normal">(facultatif)</span>
+        )}
+      </Label>
+      {field.kind === "choice" ? (
+        <Select
+          items={options}
+          value={value || null}
+          onValueChange={(next) => onChange(next ?? "")}
+          required={field.required}
+          disabled={disabled}
+        >
+          <SelectTrigger
+            id={id}
+            aria-describedby={descriptionId}
+            className="w-full data-[size=default]:h-11 sm:data-[size=default]:h-9"
+          >
+            <SelectValue placeholder="Sélectionner une option" />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((option) => (
+              <SelectItem key={option.value} value={option.value} className="min-h-9 text-sm">
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : field.kind === "textarea" ? (
+        <Textarea {...textProps} rows={3} className="text-base sm:text-sm md:text-sm" />
+      ) : (
+        <Input {...textProps} className="h-11 text-base sm:h-9 sm:text-sm" />
+      )}
+      {field.help && (
+        <p id={descriptionId} className="text-muted-foreground text-xs">
+          {field.help}
+        </p>
+      )}
+    </div>
+  );
 }
 
 interface NewServiceRequestDialogProps {
@@ -68,63 +147,82 @@ export function NewServiceRequestDialog({
   characterName,
 }: NewServiceRequestDialogProps) {
   const router = useRouter();
+  const id = useId();
   const [open, setOpen] = useState(false);
+  const [step, setStep] = useState<Step>("category");
   const [selectedType, setSelectedType] = useState<ServiceType | null>(null);
-  const [title, setTitle] = useState("");
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [draft, setDraft] = useState<RequestDraft | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   const enabledDefinitions = serviceDefinitions.filter(({ type }) => enabledTypes.includes(type));
   const definition = enabledDefinitions.find(({ type }) => type === selectedType);
-
-  function resetForm() {
-    setSelectedType(null);
-    setTitle("");
-    setValues({});
-  }
-
-  function handleSelectType(type: ServiceType) {
-    if (type === selectedType) return;
-    setSelectedType(type);
-    setValues(
-      buildInitialValues(
-        enabledDefinitions.find((candidate) => candidate.type === type),
-        characterName
-      )
-    );
-  }
-
-  function setFieldValue(key: string, value: string) {
-    setValues((previous) => ({ ...previous, [key]: value }));
-  }
-
+  const fields = definition ? getPlayerServiceFormFields(definition) : [];
+  const currentStep = step === "details" && definition && draft ? "details" : "category";
   const missingRequired =
-    !definition ||
-    !title.trim() ||
-    definition.fields.some((field) => field.required && !values[field.key]?.trim());
+    !draft?.title.trim() ||
+    fields.some((field) => field.required && !draft.values[field.key]?.trim());
 
-  function handleSubmit() {
-    if (!definition || missingRequired) return;
+  useEffect(() => {
+    if (!open) return;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [open, currentStep]);
+
+  function closeDialog() {
+    setOpen(false);
+    setStep("category");
+    setSelectedType(null);
+    setDraft(null);
+    setError(null);
+  }
+
+  function goBack() {
+    setError(null);
+    setStep("category");
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!definition || isPending) return;
+    setError(null);
+
+    if (currentStep === "category") {
+      if (draft?.type !== definition.type) {
+        const values: Record<string, string> = {};
+        for (const field of fields) {
+          if (field.prefill === "characterName" && characterName) {
+            values[field.key] = characterName;
+          }
+        }
+        setDraft({ type: definition.type, title: "", values });
+      }
+      setStep("details");
+      return;
+    }
+
+    if (!draft || missingRequired) return;
     startTransition(async () => {
       try {
         const request = await createServiceRequest({
-          type: definition.type,
-          title,
-          details: values,
+          type: draft.type,
+          title: draft.title,
+          details: draft.values,
         });
         if (request.error !== undefined) {
-          toast.error(request.error);
-          resetForm();
-          setOpen(false);
+          setError(request.error);
+          setStep("category");
+          setSelectedType(null);
           router.refresh();
           return;
         }
         toast.success("Demande envoyée au staff.");
-        resetForm();
-        setOpen(false);
+        closeDialog();
         router.push(`/player/services/${request.id}`);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Une erreur est survenue.");
+      } catch {
+        setError("Impossible d’envoyer la demande. Réessaie dans un instant.");
       }
     });
   }
@@ -133,191 +231,193 @@ export function NewServiceRequestDialog({
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) resetForm();
+        if (nextOpen) setOpen(true);
+        else if (!isPending) closeDialog();
       }}
     >
       <DialogTrigger render={<Button />}>Nouvelle demande</DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl sm:p-6">
-        <DialogHeader className="gap-1.5 pb-2">
-          <DialogTitle className="text-xl">Nouvelle demande de service</DialogTitle>
-          <DialogDescription className="text-sm">
-            Choisis le service, puis remplis le formulaire. Le staff te répond sur la page de la
-            demande.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col gap-6 py-2">
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <StepNumber value={1} />
-              <Label className="text-sm font-semibold">Choisis le service</Label>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-              {enabledDefinitions.map((service) => {
-                const isSelected = service.type === selectedType;
-                const Icon = serviceTypeIcons[service.type];
-
+      <DialogContent
+        showCloseButton={!isPending}
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+      >
+        <form className="flex min-h-0 flex-col" onSubmit={handleSubmit}>
+          <DialogHeader className="shrink-0 gap-4 border-b px-4 pt-4 pr-11 pb-3 sm:px-6 sm:pt-5 sm:pr-12">
+            <DialogTitle className="text-xl">Nouvelle demande</DialogTitle>
+            <DialogDescription className="sr-only">
+              Choisis une catégorie de service puis renseigne les détails de ta demande.
+            </DialogDescription>
+            <ol className="flex gap-4" aria-label="Étapes de la demande">
+              {steps.map(({ id: stepId, label }, index) => {
+                const isCurrent = currentStep === stepId;
+                const isComplete = currentStep === "details" && stepId === "category";
                 return (
-                  <button
-                    key={service.type}
-                    type="button"
-                    onClick={() => handleSelectType(service.type)}
-                    disabled={isPending}
+                  <li
+                    key={stepId}
+                    aria-current={isCurrent ? "step" : undefined}
                     className={cn(
-                      "flex flex-col items-start gap-2 rounded-xl border p-4 text-left transition-all",
-                      isSelected
-                        ? "border-primary bg-primary/5 ring-primary shadow-xs ring-1"
-                        : "border-border/80 bg-card/60 hover:border-border hover:bg-muted/30"
+                      "flex flex-1 items-center gap-2 border-b-2 pb-2 text-sm font-medium",
+                      isCurrent
+                        ? "border-primary text-foreground"
+                        : "text-muted-foreground border-transparent",
+                      isComplete && "border-primary/40"
                     )}
                   >
-                    <div className="flex w-full items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div
-                          className={cn(
-                            "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                            isSelected
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted text-muted-foreground"
-                          )}
-                        >
-                          <Icon className="size-4" />
-                        </div>
-                        <span className="font-heading text-foreground font-semibold">
-                          {service.label}
-                        </span>
-                      </div>
-                      {isSelected && (
-                        <CheckCircle className="text-primary size-5 shrink-0" weight="fill" />
+                    <span
+                      className={cn(
+                        "bg-muted flex size-5 items-center justify-center rounded-full text-[11px]",
+                        isCurrent && "bg-primary text-primary-foreground",
+                        isComplete && "bg-primary/10 text-primary"
                       )}
-                    </div>
-                    <p className="text-muted-foreground text-xs leading-relaxed">
-                      {service.description}
-                    </p>
-                  </button>
+                    >
+                      {isComplete ? (
+                        <CheckCircle className="size-4" aria-label="Terminée" />
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
+                    {label}
+                  </li>
                 );
               })}
+            </ol>
+          </DialogHeader>
+
+          <div
+            ref={scrollRef}
+            className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
+          >
+            <div
+              key={currentStep}
+              className="animate-in fade-in slide-in-from-bottom-1 flex flex-col gap-4 duration-150 motion-reduce:animate-none"
+            >
+              <h2
+                id={`${id}-heading`}
+                ref={headingRef}
+                tabIndex={-1}
+                className="font-heading text-base font-semibold outline-none"
+              >
+                {currentStep === "category" ? "Choisis un service" : definition?.label}
+              </h2>
+              {currentStep === "category" ? (
+                <fieldset
+                  aria-labelledby={`${id}-heading`}
+                  className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3"
+                >
+                  {enabledDefinitions.map((service) => {
+                    const isSelected = service.type === selectedType;
+                    const Icon = serviceTypeIcons[service.type];
+                    return (
+                      <label key={service.type} className="relative min-w-0 cursor-pointer">
+                        <input
+                          type="radio"
+                          name={`${id}-category`}
+                          value={service.type}
+                          checked={isSelected}
+                          onChange={() => {
+                            setSelectedType(service.type);
+                            setError(null);
+                          }}
+                          className="peer sr-only"
+                        />
+                        <span
+                          className={cn(
+                            "peer-focus-visible:ring-ring flex h-full items-start gap-3 rounded-xl border p-3 transition-colors peer-focus-visible:ring-2 sm:p-4",
+                            isSelected
+                              ? "border-primary bg-primary/5"
+                              : "border-border bg-card/60 hover:bg-muted/40"
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg",
+                              isSelected && "bg-primary text-primary-foreground"
+                            )}
+                          >
+                            <Icon className="size-4" aria-hidden="true" />
+                          </span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="text-foreground text-sm font-semibold">
+                              {service.label}
+                            </span>
+                            <span className="text-muted-foreground text-xs leading-relaxed">
+                              {service.description}
+                            </span>
+                          </span>
+                          <span
+                            className="flex size-5 shrink-0 items-center justify-center"
+                            aria-hidden="true"
+                          >
+                            {isSelected && (
+                              <CheckCircle className="text-primary size-5" weight="fill" />
+                            )}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              ) : definition && draft ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor={`${id}-title`} className="text-sm">
+                      {definition.titleLabel}
+                    </Label>
+                    <Input
+                      id={`${id}-title`}
+                      value={draft.title}
+                      onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+                      maxLength={SERVICE_TITLE_MAX_LENGTH}
+                      placeholder={definition.titlePlaceholder}
+                      required
+                      disabled={isPending}
+                      className="h-11 text-base sm:h-9 sm:text-sm"
+                    />
+                  </div>
+                  {fields.map((field) => (
+                    <ServiceFieldInput
+                      key={field.key}
+                      field={field}
+                      value={draft.values[field.key] ?? ""}
+                      onChange={(value) =>
+                        setDraft({ ...draft, values: { ...draft.values, [field.key]: value } })
+                      }
+                      disabled={isPending}
+                    />
+                  ))}
+                </>
+              ) : null}
             </div>
           </div>
 
-          {definition && (
-            <div className="animate-in fade-in slide-in-from-top-2 flex flex-col gap-4 border-t pt-5 duration-200">
-              <div className="flex items-center gap-2">
-                <StepNumber value={2} />
-                <Label className="text-sm font-semibold">Détails de ta demande</Label>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="service-title" className="text-xs font-medium">
-                    {definition.titleLabel}
-                  </Label>
-                  <span className="text-muted-foreground text-[10px]">
-                    {title.length}/{SERVICE_TITLE_MAX_LENGTH}
-                  </span>
-                </div>
-                <Input
-                  id="service-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  maxLength={SERVICE_TITLE_MAX_LENGTH}
-                  placeholder={definition.titlePlaceholder}
-                  disabled={isPending}
-                />
-              </div>
-
-              {definition.fields.map((field) => {
-                const inputId = `service-field-${field.key}`;
-                const value = values[field.key] ?? "";
-                const maxLength = getServiceFieldMaxLength(field);
-
-                return (
-                  <div key={field.key} className="flex flex-col gap-1.5">
-                    <Label htmlFor={inputId} className="text-xs font-medium">
-                      {field.label}
-                      {!field.required && (
-                        <span className="text-muted-foreground font-normal">(facultatif)</span>
-                      )}
-                    </Label>
-
-                    {field.kind === "choice" ? (
-                      <div id={inputId} className="grid grid-cols-2 gap-3">
-                        {(field.options ?? []).map((option) => {
-                          const isChosen = value === option.value;
-                          return (
-                            <button
-                              key={option.value}
-                              type="button"
-                              onClick={() => setFieldValue(field.key, option.value)}
-                              disabled={isPending}
-                              className={cn(
-                                "flex items-center justify-between rounded-lg border p-3 text-left text-sm font-semibold transition-all",
-                                isChosen
-                                  ? "border-primary bg-primary/5 ring-primary shadow-2xs ring-1"
-                                  : "border-border/70 bg-card hover:bg-muted/40"
-                              )}
-                            >
-                              {option.label}
-                              {isChosen && (
-                                <CheckCircle className="text-primary size-4" weight="fill" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : field.kind === "textarea" ? (
-                      <Textarea
-                        id={inputId}
-                        rows={4}
-                        value={value}
-                        onChange={(e) => setFieldValue(field.key, e.target.value)}
-                        maxLength={maxLength}
-                        placeholder={field.placeholder}
-                        disabled={isPending}
-                      />
-                    ) : (
-                      <Input
-                        id={inputId}
-                        value={value}
-                        onChange={(e) => setFieldValue(field.key, e.target.value)}
-                        maxLength={maxLength}
-                        placeholder={field.placeholder}
-                        disabled={isPending}
-                      />
-                    )}
-
-                    {field.help && (
-                      <p className="text-muted-foreground text-[11px]">{field.help}</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <DialogFooter className="border-t pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              resetForm();
-              setOpen(false);
-            }}
-            disabled={isPending}
-          >
-            Annuler
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSubmit}
-            disabled={missingRequired || isPending}
-            className="gap-2"
-          >
-            {isPending ? "Envoi en cours..." : "Envoyer la demande"}
-          </Button>
-        </DialogFooter>
+          <div className="bg-popover shrink-0 border-t px-4 py-3 sm:px-6 sm:py-4">
+            {error && (
+              <p role="alert" className="text-destructive mb-3 text-sm">
+                {error}
+              </p>
+            )}
+            <DialogFooter className="flex-row justify-between gap-2 sm:justify-end">
+              {currentStep === "category" ? (
+                <>
+                  <Button type="button" variant="outline" onClick={closeDialog}>
+                    Annuler
+                  </Button>
+                  <Button type="submit" disabled={!definition}>
+                    Continuer <ArrowRight />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button type="button" variant="outline" onClick={goBack} disabled={isPending}>
+                    <ArrowLeft /> Retour
+                  </Button>
+                  <Button type="submit" disabled={missingRequired || isPending}>
+                    {isPending ? "Envoi en cours…" : "Envoyer la demande"}
+                  </Button>
+                </>
+              )}
+            </DialogFooter>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   );

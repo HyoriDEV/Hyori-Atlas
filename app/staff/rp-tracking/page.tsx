@@ -68,6 +68,7 @@ import { ViewTabs } from "@/components/dashboard/view-tabs";
 import { RpTrackingFilters } from "@/components/staff/rp-tracking/rp-tracking-filters";
 import { MarkHandledButton } from "@/components/staff/rp-tracking/mark-handled-button";
 import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
+import { serializeStaffPlayerPreview } from "@/lib/staff-player-preview";
 
 const DEFAULT_PAGE_SIZE = 10;
 const LAST_MESSAGE_PREVIEW_LENGTH = 52;
@@ -478,7 +479,10 @@ export default async function RpTrackingStaffListPage(props: {
                           <span className="flex min-w-0 flex-col">
                             <PlayerPreviewLink
                               href={trackingHref}
-                              preview={context?.character ?? null}
+                              preview={
+                                context?.character ??
+                                serializeStaffPlayerPreview(RegistrationStatus.WHITELISTED)
+                              }
                               className={isPending ? "font-semibold" : "font-medium"}
                             >
                               {player.playerName}

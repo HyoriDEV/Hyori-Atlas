@@ -314,7 +314,7 @@ export default async function AtlasPage(props: PageProps) {
                         <SkinHead size="sm" username={player.minecraftUsername ?? undefined} />
                         <PlayerPreviewLink
                           href={atlasHref}
-                          preview={serializeStaffPlayerPreview(sheet)}
+                          preview={serializeStaffPlayerPreview(player.registrationStatus, sheet)}
                           className="font-medium"
                         >
                           {playerName}

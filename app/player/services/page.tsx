@@ -12,7 +12,6 @@ import { getEnabledPlayerServiceTypes, hasPlayerServiceAccess } from "@/lib/serv
 import {
   closedServiceStatuses,
   openServiceStatuses,
-  serviceDefinitions,
   serviceStatusBadgeVariant,
   serviceStatusLabels,
   serviceTypeLabels,
@@ -177,15 +176,7 @@ export default async function ServicesPage(props: { searchParams: Promise<{ tab?
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-2xl font-semibold">Services</h1>
-          <p className="text-muted-foreground text-sm">
-            {serviceDefinitions
-              .filter(({ type }) => enabledTypes.includes(type))
-              .map(({ label }) => label)
-              .join(" · ")}
-          </p>
-        </div>
+        <h1 className="font-heading text-2xl font-semibold">Services</h1>
         <NewServiceRequestDialog
           enabledTypes={enabledTypes}
           characterName={activeCharacter?.name ?? null}
