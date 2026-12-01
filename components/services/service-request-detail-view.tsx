@@ -26,12 +26,10 @@ export function ServiceRequestDetailView({
   details: ReactNode;
   children: ReactNode;
 }) {
-  const badges = (
-    <div className="flex flex-wrap items-center gap-2">
-      <Badge variant="outline" className="text-xs">
-        {serviceTypeLabels[type]}
-      </Badge>
-      <Badge variant={serviceStatusBadgeVariant(status)} className="text-xs">
+  const summary = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-muted-foreground text-xs font-medium">{serviceTypeLabels[type]}</span>
+      <Badge variant={serviceStatusBadgeVariant(status)} className="ml-auto text-xs">
         {serviceStatusLabels[status]}
       </Badge>
     </div>
@@ -43,7 +41,7 @@ export function ServiceRequestDetailView({
         {backLink}
         <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="@3xl/service-detail:hidden">
-            <ServiceRequestDetailsSheet title={title} badges={badges}>
+            <ServiceRequestDetailsSheet title={title} summary={summary}>
               {details}
             </ServiceRequestDetailsSheet>
           </div>
@@ -55,22 +53,22 @@ export function ServiceRequestDetailView({
         <h1 className="font-heading line-clamp-2 text-base leading-snug font-semibold wrap-anywhere sm:text-lg">
           {title}
         </h1>
-        {badges}
+        {summary}
       </header>
 
       <div className="grid min-h-0 flex-1 gap-6 @3xl/service-detail:grid-cols-2">
         <section
           aria-labelledby="service-request-title"
-          className="hidden min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain p-px @3xl/service-detail:flex"
+          className="bg-card border-border hidden min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border @3xl/service-detail:flex"
         >
-          <header className="flex flex-col gap-2.5">
+          <header className="flex shrink-0 flex-col gap-2 px-5 pt-5 pb-3 @5xl/service-detail:px-7">
+            {summary}
             <h1
               id="service-request-title"
-              className="font-heading text-xl leading-snug font-semibold wrap-anywhere xl:text-2xl"
+              className="font-heading text-xl leading-tight font-medium wrap-anywhere @5xl/service-detail:text-2xl"
             >
               {title}
             </h1>
-            {badges}
           </header>
           {details}
         </section>

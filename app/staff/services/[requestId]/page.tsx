@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { Role, ServiceType } from "@/lib/generated/prisma/enums";
 import { serviceStaffRoles } from "@/lib/navigation";
-import { serializeConversationMessage } from "@/lib/conversation";
+import { serializeServiceRequestMessage } from "@/lib/conversation";
 import { sendStaffServiceRequestMessage } from "@/lib/actions/service-request-actions";
 import { isServiceRequestClosed, readServiceDetails } from "@/lib/service-requests";
 import { AtlasBackButton } from "@/components/dashboard/atlas-back-button";
@@ -16,6 +16,39 @@ import { ServiceStatusActions } from "@/components/staff/services/service-status
 import { MaterialCounterEditor } from "@/components/staff/services/material-counter-editor";
 import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 import { getStaffPlayerPreview, staffPlayerPreviewSheets } from "@/lib/staff-player-preview";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { SkinHead } from "@/components/ui/skin-head";
+
+function RequestPerson({
+  minecraftUsername,
+  discordDisplayName,
+  discordAvatarUrl,
+}: {
+  minecraftUsername: string | null;
+  discordDisplayName: string;
+  discordAvatarUrl: string | null;
+}) {
+  const name = minecraftUsername || discordDisplayName;
+
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
+      {minecraftUsername ? (
+        <SkinHead
+          aria-hidden="true"
+          size="sm"
+          username={minecraftUsername}
+          className="data-[size=sm]:size-4"
+        />
+      ) : (
+        <Avatar aria-hidden="true" size="sm" className="data-[size=sm]:size-4">
+          <AvatarImage src={discordAvatarUrl ?? undefined} alt="" />
+          <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
+        </Avatar>
+      )}
+      <span className="min-w-0 wrap-anywhere">{name}</span>
+    </span>
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -52,12 +85,13 @@ export default async function ServiceRequestStaffDetailPage({
         select: {
           minecraftUsername: true,
           discordDisplayName: true,
+          discordAvatarUrl: true,
           registrationStatus: true,
           characterSheets: staffPlayerPreviewSheets,
         },
       },
       handledBy: {
-        select: { minecraftUsername: true, discordDisplayName: true },
+        select: { minecraftUsername: true, discordDisplayName: true, discordAvatarUrl: true },
       },
       conversation: {
         include: {
@@ -89,10 +123,6 @@ export default async function ServiceRequestStaffDetailPage({
     update: { lastReadAt: readAt },
   });
 
-  const playerName = request.player.minecraftUsername ?? request.player.discordDisplayName;
-  const handledByName = request.handledBy
-    ? (request.handledBy.minecraftUsername ?? request.handledBy.discordDisplayName)
-    : null;
   const isClosed = isServiceRequestClosed(request.status);
   const assignedCounter = readServiceDetails(request.details).assignedCounter ?? null;
 
@@ -122,10 +152,10 @@ export default async function ServiceRequestStaffDetailPage({
               preview={getStaffPlayerPreview(request.player)}
               className="hover:underline"
             >
-              {playerName}
+              <RequestPerson {...request.player} />
             </PlayerPreviewLink>
           }
-          handledByName={handledByName}
+          handledBy={request.handledBy ? <RequestPerson {...request.handledBy} /> : null}
           counterEditor={
             request.type === ServiceType.MATERIAL_ORDER && !isClosed ? (
               <MaterialCounterEditor
@@ -141,7 +171,7 @@ export default async function ServiceRequestStaffDetailPage({
       <ConversationChat
         conversationId={request.conversationId}
         initialMessages={request.conversation.messages.map((m) =>
-          serializeConversationMessage(m, true)
+          serializeServiceRequestMessage(m, request.type, true)
         )}
         viewerId={staffUser.id}
         viewerIsStaff

@@ -3,7 +3,8 @@ import type {
   ConversationMessageVersion,
   User,
 } from "@/lib/generated/prisma/client";
-import { MessageAuthorType } from "@/lib/generated/prisma/enums";
+import { MessageAuthorType, type ServiceType } from "@/lib/generated/prisma/enums";
+import { serviceTypeLabels } from "@/lib/service-requests";
 import type { SerializedConversationMessage } from "@/lib/services/conversation-events";
 
 export function serializeConversationMessage(
@@ -49,4 +50,28 @@ export function serializeConversationMessage(
           }))
         : undefined,
   };
+}
+
+export function serializeServiceRequestMessage(
+  message: Parameters<typeof serializeConversationMessage>[0],
+  type: ServiceType,
+  isStaff: boolean,
+  viewerId?: string
+): SerializedConversationMessage {
+  const serialized = serializeConversationMessage(message, isStaff, viewerId);
+  if (
+    serialized.authorType !== MessageAuthorType.SYSTEM ||
+    !serialized.body?.startsWith("Demande créée par ")
+  ) {
+    return serialized;
+  }
+
+  const category = ` (${serviceTypeLabels[type]}).`;
+  const oldSuffix = serialized.body.startsWith("Demande créée par l’équipe staff pour ")
+    ? category
+    : `${category} Le staff te répond ici.`;
+  if (serialized.body.endsWith(oldSuffix)) {
+    serialized.body = `${serialized.body.slice(0, -oldSuffix.length)}.`;
+  }
+  return serialized;
 }

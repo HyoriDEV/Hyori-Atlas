@@ -15,11 +15,11 @@ import {
 
 export function ServiceRequestDetailsSheet({
   title,
-  badges,
+  summary,
   children,
 }: {
   title: string;
-  badges: ReactNode;
+  summary: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -35,29 +35,27 @@ export function ServiceRequestDetailsSheet({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none"
+        className="bg-background text-foreground data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none"
       >
-        <div className="border-border/60 shrink-0 border-b px-4 py-4 sm:px-6">
-          <div className="mx-auto flex max-w-xl items-start justify-between gap-2">
+        <div className="shrink-0 px-5 pt-5 pb-3 sm:px-7">
+          <div className="mx-auto grid max-w-xl grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
             <SheetHeader className="min-w-0 gap-2 p-0">
               <SheetTitle
                 render={<h1 />}
-                className="text-lg leading-snug font-semibold wrap-anywhere sm:text-xl"
+                className="text-xl leading-tight font-medium wrap-anywhere"
               >
                 {title}
               </SheetTitle>
-              {badges}
             </SheetHeader>
             <SheetClose
               render={<Button variant="ghost" size="icon" aria-label="Fermer la demande" />}
             >
               <X />
             </SheetClose>
+            <div className="col-span-2">{summary}</div>
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
-          <div className="mx-auto max-w-xl">{children}</div>
-        </div>
+        <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">{children}</div>
       </SheetContent>
     </Sheet>
   );

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { requireActivePlayer } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { serializeConversationMessage } from "@/lib/conversation";
+import { serializeServiceRequestMessage } from "@/lib/conversation";
 import { sendServiceRequestMessage } from "@/lib/actions/service-request-actions";
 import { getEnabledPlayerServiceTypes } from "@/lib/service-request-access";
 import { isServiceRequestClosed } from "@/lib/service-requests";
@@ -91,7 +91,7 @@ export default async function ServiceRequestDetailPage({
       <ConversationChat
         conversationId={request.conversationId}
         initialMessages={request.conversation.messages.map((m) =>
-          serializeConversationMessage(m, false, user.id)
+          serializeServiceRequestMessage(m, request.type, false, user.id)
         )}
         viewerId={user.id}
         viewerIsStaff={false}
