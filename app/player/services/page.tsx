@@ -24,7 +24,7 @@ import { TabsContent } from "@/components/ui/tabs";
 import { StatusTabs } from "@/components/dashboard/status-tabs";
 import { UnreadDot } from "@/components/ui/unread-dot";
 import { LockedFeatureCard } from "@/components/locked-feature-card";
-import { NewServiceRequestDialog } from "@/components/player/services/new-service-request-dialog";
+import { NewServiceRequestDialog } from "@/components/services/new-service-request-dialog";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -194,7 +194,7 @@ export default async function ServicesPage(props: { searchParams: Promise<{ tab?
           <ServiceRequestList
             requests={formatRequests(openRequests)}
             emptyTitle="Aucune demande en cours."
-            emptyDescription="Utilise le bouton Nouvelle demande pour choisir un service."
+            emptyDescription="Crée une demande pour choisir un service."
           />
         </TabsContent>
         <TabsContent value="archived">

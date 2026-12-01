@@ -50,6 +50,7 @@ export interface CreateServiceRequestInput {
 }
 
 function revalidateServicePaths(requestId?: string) {
+  revalidatePath("/player");
   revalidatePath("/player/services");
   revalidatePath("/staff/services");
   if (requestId) {
@@ -189,14 +190,45 @@ async function notifyStaffOfNewServiceRequest({
   }
 }
 
+type ServiceRequestCreationResult = { id: string; error?: never } | { id?: never; error: string };
+
 export async function createServiceRequest(
   input: CreateServiceRequestInput
-): Promise<{ id: string; error?: never } | { id?: never; error: string }> {
-  const user = await requireActivePlayer();
-
-  if (!hasPlayerServiceAccess(user.registrationStatus)) {
+): Promise<ServiceRequestCreationResult> {
+  const player = await requireActivePlayer();
+  if (!hasPlayerServiceAccess(player.registrationStatus)) {
     throw new Error("Les services sont réservés aux joueurs whitelistés.");
   }
+  return persistServiceRequest(input, player);
+}
+
+export async function createStaffServiceRequest(
+  input: CreateServiceRequestInput & { playerId: string }
+): Promise<ServiceRequestCreationResult> {
+  const staff = await requireRole(serviceStaffRoles);
+  const player = await prisma.user.findUnique({
+    where: { id: input.playerId },
+    select: {
+      id: true,
+      registrationStatus: true,
+      discordId: true,
+      discordAvatarUrl: true,
+      discordDisplayName: true,
+      discordUsername: true,
+      minecraftUsername: true,
+    },
+  });
+  if (!player || !hasPlayerServiceAccess(player.registrationStatus)) {
+    return { error: "Sélectionne un joueur whitelisté." };
+  }
+  return persistServiceRequest(input, player, staff);
+}
+
+async function persistServiceRequest(
+  input: CreateServiceRequestInput,
+  player: Parameters<typeof notifyStaffOfNewServiceRequest>[0]["author"] & { id: string },
+  staff?: { id: string }
+): Promise<ServiceRequestCreationResult> {
   const type = input.type;
   if (!isServiceType(type)) {
     throw new Error("Type de service inconnu.");
@@ -235,9 +267,13 @@ export async function createServiceRequest(
   }
 
   const now = new Date();
+  const notifyPlayer = staff !== undefined && staff.id !== player.id;
+  const openingMessage = staff
+    ? `Demande créée par l’équipe staff pour ${getDisplayName(player)} (${serviceTypeLabels[type]}).`
+    : `Demande créée par ${getDisplayName(player)} (${serviceTypeLabels[type]}). Le staff te répond ici.`;
   const request = await prisma.serviceRequest.create({
     data: {
-      player: { connect: { id: user.id } },
+      player: { connect: { id: player.id } },
       type,
       title,
       details,
@@ -246,30 +282,50 @@ export async function createServiceRequest(
         create: {
           type: ConversationType.SERVICE,
           members: {
-            create: [{ userId: user.id, lastReadAt: now }],
+            create: {
+              userId: player.id,
+              // Pour une ouverture par le staff, le message doit apparaître comme non lu.
+              lastReadAt: notifyPlayer ? new Date(now.getTime() - 1) : now,
+            },
           },
+          reads: staff ? { create: { userId: staff.id, lastReadAt: now } } : undefined,
           messages: {
-            create: [
-              {
-                authorType: MessageAuthorType.SYSTEM,
-                body: `Demande créée par ${getDisplayName(user)} (${serviceTypeLabels[type]}). Le staff te répond ici.`,
-                createdAt: now,
-              },
-            ],
+            create: {
+              authorType: MessageAuthorType.SYSTEM,
+              authorId: staff?.id,
+              body: openingMessage,
+              createdAt: now,
+            },
           },
         },
       },
     },
-    select: { id: true },
+    select: {
+      id: true,
+      conversationId: true,
+      conversation: { select: { messages: { select: { id: true }, take: 1 } } },
+    },
   });
 
-  notifyStaffOfNewServiceRequest({
-    requestId: request.id,
-    type,
-    title,
-    details,
-    author: user,
-  }).catch(() => {});
+  if (notifyPlayer) {
+    void notifyPlayerOfServiceMessage({
+      type,
+      requestId: request.id,
+      requestTitle: title,
+      conversationId: request.conversationId,
+      playerId: player.id,
+      newMessageId: request.conversation.messages[0].id,
+      preview: openingMessage,
+    });
+  } else if (!staff) {
+    void notifyStaffOfNewServiceRequest({
+      requestId: request.id,
+      type,
+      title,
+      details,
+      author: player,
+    });
+  }
 
   revalidateServicePaths();
   revalidatePath("/staff");

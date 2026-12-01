@@ -3,6 +3,12 @@
 import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { allStaffRoles } from "@/lib/navigation";
+import { hasServiceStaffAccess, serviceRequestSearchWhere } from "@/lib/service-request-access";
+import {
+  serviceDefinitions,
+  serviceStatusLabels,
+  serviceTypeShortLabels,
+} from "@/lib/service-requests";
 import { ticketAccessWhere } from "@/lib/ticket-access";
 import { CharacterStatus, RegistrationStatus } from "@/lib/generated/prisma/enums";
 
@@ -21,6 +27,12 @@ export interface GlobalSearchTicketResult {
   createdAt: string;
 }
 
+export interface GlobalSearchServiceResult {
+  id: string;
+  title: string;
+  sublabel: string;
+}
+
 export interface GlobalSearchRpTrackingGroupResult {
   id: string;
   name: string;
@@ -32,6 +44,7 @@ export interface GlobalSearchRpTrackingGroupResult {
 export interface GlobalSearchResults {
   players: GlobalSearchPlayerResult[];
   tickets: GlobalSearchTicketResult[];
+  services: GlobalSearchServiceResult[];
   rpTrackingGroups: GlobalSearchRpTrackingGroupResult[];
 }
 
@@ -40,10 +53,19 @@ export async function globalSearchAction(query: string): Promise<GlobalSearchRes
 
   const term = query.trim();
   if (term.length < 3) {
-    return { players: [], tickets: [], rpTrackingGroups: [] };
+    return { players: [], tickets: [], services: [], rpTrackingGroups: [] };
   }
 
-  const [rawPlayers, rawTickets, rawGroups] = await Promise.all([
+  const normalize = (value: string) =>
+    value.toLocaleLowerCase("fr").normalize("NFD").replace(/\p{M}/gu, "");
+  const normalizedTerm = normalize(term);
+  const matchingServiceTypes = serviceDefinitions
+    .filter(({ type, label }) =>
+      [label, serviceTypeShortLabels[type]].some((name) => normalize(name).includes(normalizedTerm))
+    )
+    .map(({ type }) => type);
+
+  const [rawPlayers, rawTickets, rawGroups, rawServices] = await Promise.all([
     // Atlas des joueurs : Recherche sur le pseudo et UUID Minecraft,
     // sur le nom d'affichage, pseudo et ID Discord, et le nom RP, le tout à la fois.
     prisma.user.findMany({
@@ -159,6 +181,20 @@ export async function globalSearchAction(query: string): Promise<GlobalSearchRes
       orderBy: { updatedAt: "desc" },
       take: 40,
     }),
+    hasServiceStaffAccess(staffUser.role)
+      ? prisma.serviceRequest.findMany({
+          where: serviceRequestSearchWhere(term, matchingServiceTypes),
+          select: {
+            id: true,
+            title: true,
+            type: true,
+            status: true,
+            player: { select: { minecraftUsername: true, discordDisplayName: true } },
+          },
+          orderBy: [{ lastMessageAt: "desc" }, { id: "desc" }],
+          take: 10,
+        })
+      : [],
   ]);
 
   // Format des résultats joueurs : Nom RP — Pseudo Minecraft — Pseudo Discord.
@@ -241,9 +277,20 @@ export async function globalSearchAction(query: string): Promise<GlobalSearchRes
     })
     .sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
 
+  const services = rawServices.map((service) => ({
+    id: service.id,
+    title: service.title,
+    sublabel: [
+      service.player.minecraftUsername ?? service.player.discordDisplayName,
+      serviceTypeShortLabels[service.type],
+      serviceStatusLabels[service.status],
+    ].join(" · "),
+  }));
+
   return {
     players,
     tickets,
+    services,
     rpTrackingGroups,
   };
 }

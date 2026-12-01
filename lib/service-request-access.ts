@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { RegistrationStatus, type ServiceType } from "@/lib/generated/prisma/enums";
 import { serviceStaffRoles } from "@/lib/navigation";
@@ -29,6 +30,29 @@ export function hasPlayerServiceAccess(status: RegistrationStatus): boolean {
 
 export function hasServiceStaffAccess(role: TicketAccessUser["role"]): boolean {
   return serviceStaffRoles.includes(role);
+}
+
+export function serviceRequestSearchWhere(
+  query: string,
+  matchingTypes: ServiceType[] = []
+): Prisma.ServiceRequestWhereInput {
+  if (!query) return {};
+  const contains = { contains: query, mode: "insensitive" as const };
+  return {
+    OR: [
+      { title: contains },
+      {
+        player: {
+          OR: [
+            { minecraftUsername: contains },
+            { discordDisplayName: contains },
+            { discordUsername: contains },
+          ],
+        },
+      },
+      ...(matchingTypes.length ? [{ type: { in: matchingTypes } }] : []),
+    ],
+  };
 }
 
 /**

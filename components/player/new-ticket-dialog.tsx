@@ -53,7 +53,7 @@ export function NewTicketDialog({
           )
         }
       >
-        Ouvrir un ticket
+        Créer un ticket
       </Button>
     );
   }
@@ -117,10 +117,10 @@ export function NewTicketDialog({
         if (!nextOpen) resetForm();
       }}
     >
-      <DialogTrigger render={<Button />}>Ouvrir un ticket</DialogTrigger>
+      <DialogTrigger render={<Button />}>Créer un ticket</DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl sm:p-6">
         <DialogHeader className="gap-1.5 pb-2">
-          <DialogTitle className="text-xl">Ouvrir un ticket</DialogTitle>
+          <DialogTitle className="text-xl">Créer un ticket</DialogTitle>
           <DialogDescription className="text-sm">
             Suis les étapes ci-dessous pour transmettre ta demande à l&apos;équipe appropriée.
           </DialogDescription>
