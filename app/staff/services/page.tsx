@@ -15,7 +15,6 @@ import { getUnreadServiceRequests } from "@/lib/service-request-access";
 import {
   closedServiceStatuses,
   openServiceStatuses,
-  serviceDefinitions,
   serviceStatusBadgeVariant,
   serviceStatusLabels,
   serviceTypeShortLabels,
@@ -54,7 +53,14 @@ const SERVICE_VIEWS = ["open", "closed"] as const;
 type ServiceView = (typeof SERVICE_VIEWS)[number];
 const DEFAULT_SERVICE_VIEW: ServiceView = "open";
 
-const SERVICE_TYPE_FILTERS = ["all", ...serviceDefinitions.map((d) => d.type)] as const;
+const SERVICE_TYPE_TABS = [
+  { value: ServiceType.CUSTOM_TRAME, label: "Trames" },
+  { value: ServiceType.MATERIAL_ORDER, label: "Matériaux" },
+  { value: ServiceType.BUILD_PRINT, label: "Prints" },
+  { value: ServiceType.CUSTOM_ITEM, label: "Items" },
+  { value: ServiceType.DEV_SUGGESTION, label: "Suggestions" },
+];
+const SERVICE_TYPE_FILTERS = ["all", ...SERVICE_TYPE_TABS.map(({ value }) => value)] as const;
 type ServiceTypeFilter = "all" | ServiceType;
 
 function isServiceView(value: unknown): value is ServiceView {
@@ -188,10 +194,10 @@ export default async function ServicesStaffListPage(props: PageProps) {
           defaultView="all"
           tabs={[
             { value: "all", label: "Tous", count: totalForView },
-            ...serviceDefinitions.map((definition) => ({
-              value: definition.type as ServiceTypeFilter,
-              label: definition.shortLabel,
-              count: countByType.get(definition.type) ?? 0,
+            ...SERVICE_TYPE_TABS.map(({ value, label }) => ({
+              value,
+              label,
+              count: countByType.get(value) ?? 0,
             })),
           ]}
         />
