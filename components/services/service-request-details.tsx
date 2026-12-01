@@ -84,7 +84,7 @@ export function ServiceRequestDetails({
               return (
                 <div key={key} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
                   <dt className={cn("text-sm font-semibold", editor && "sr-only")}>{label}</dt>
-                  <dd className="text-foreground/90 max-w-prose text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
+                  <dd className="text-foreground/90 text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
                     {editor || <ServiceDetailValue value={value} />}
                   </dd>
                 </div>
