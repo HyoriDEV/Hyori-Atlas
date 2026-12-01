@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getPlayerState } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
+import {
+  getEnabledPlayerServiceTypes,
+  getPlayerUnreadServiceRequestCount,
+} from "@/lib/service-request-access";
+import { openServiceStatuses } from "@/lib/service-requests";
 
 export const metadata: Metadata = {
   title: "Tableau de bord",
@@ -72,36 +77,54 @@ export default async function PlayerDashboardPage() {
 
   const characterSheet = latestSheet;
 
-  const [activeTicketsCount, pendingStaffTicketsCount, latestBooking, chapterCount, galleryCount] =
-    await Promise.all([
-      prisma.ticket.count({
-        where: {
-          playerId: user.id,
-          status: { not: TicketStatus.ARCHIVED },
-        },
-      }),
-      prisma.ticket.count({
-        where: {
-          playerId: user.id,
-          status: TicketStatus.PENDING_STAFF,
-        },
-      }),
-      prisma.interviewBooking.findFirst({
-        where: { playerId: user.id },
-        include: { slot: true },
-        orderBy: { createdAt: "desc" },
-      }),
-      isWhitelisted && characterSheet
-        ? prisma.chapter.count({
-            where: { playerId: user.id, characterSheetId: characterSheet.id },
-          })
-        : 0,
-      isWhitelisted
-        ? prisma.galleryItem.count({
-            where: { authorId: user.id, status: GalleryStatus.APPROVED },
-          })
-        : 0,
-    ]);
+  const enabledServiceTypes = await getEnabledPlayerServiceTypes();
+  const [
+    activeTicketsCount,
+    pendingStaffTicketsCount,
+    latestBooking,
+    chapterCount,
+    galleryCount,
+    activeServicesCount,
+    unreadServicesCount,
+  ] = await Promise.all([
+    prisma.ticket.count({
+      where: {
+        playerId: user.id,
+        status: { not: TicketStatus.ARCHIVED },
+      },
+    }),
+    prisma.ticket.count({
+      where: {
+        playerId: user.id,
+        status: TicketStatus.PENDING_STAFF,
+      },
+    }),
+    prisma.interviewBooking.findFirst({
+      where: { playerId: user.id },
+      include: { slot: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    isWhitelisted && characterSheet
+      ? prisma.chapter.count({
+          where: { playerId: user.id, characterSheetId: characterSheet.id },
+        })
+      : 0,
+    isWhitelisted
+      ? prisma.galleryItem.count({
+          where: { authorId: user.id, status: GalleryStatus.APPROVED },
+        })
+      : 0,
+    enabledServiceTypes.length
+      ? prisma.serviceRequest.count({
+          where: {
+            playerId: user.id,
+            type: { in: enabledServiceTypes },
+            status: { in: openServiceStatuses },
+          },
+        })
+      : 0,
+    getPlayerUnreadServiceRequestCount(user.id),
+  ]);
 
   const isSheetValidated = characterSheet?.reviewStatus === CharacterSheetStatus.VALIDATED;
 
@@ -212,6 +235,18 @@ export default async function PlayerDashboardPage() {
                 : undefined
             }
           />
+
+          {enabledServiceTypes.length > 0 && (
+            <DashboardStatCard
+              title="Services"
+              description="Commandes, créations et suggestions."
+              href="/player/services"
+              iconKey="storefront"
+              stat={activeServicesCount}
+              statLabel="en cours"
+              hasNotification={unreadServicesCount > 0}
+            />
+          )}
 
           <DashboardStatCard
             title="Fiche personnage"

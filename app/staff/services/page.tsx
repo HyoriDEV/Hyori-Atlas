@@ -11,7 +11,11 @@ import {
   DEFAULT_PAGE_SIZE_OPTIONS,
 } from "@/lib/table-preferences";
 import { serviceStaffRoles } from "@/lib/navigation";
-import { getUnreadServiceRequests } from "@/lib/service-request-access";
+import {
+  getEnabledPlayerServiceTypes,
+  getUnreadServiceRequests,
+  serviceRequestSearchWhere,
+} from "@/lib/service-request-access";
 import {
   closedServiceStatuses,
   openServiceStatuses,
@@ -21,7 +25,12 @@ import {
 } from "@/lib/service-requests";
 import { formatDate } from "@/lib/date";
 import { cn, truncate } from "@/lib/utils";
-import { MessageAuthorType, ServiceType } from "@/lib/generated/prisma/enums";
+import {
+  CharacterStatus,
+  MessageAuthorType,
+  RegistrationStatus,
+  ServiceType,
+} from "@/lib/generated/prisma/enums";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -36,7 +45,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TablePagination } from "@/components/dashboard/table-pagination";
-import { ViewTabs } from "@/components/dashboard/view-tabs";
+import { TableSearchFilters } from "@/components/dashboard/ticket-filters";
+import { NewServiceRequestDialog } from "@/components/services/new-service-request-dialog";
 import { TicketTableRow } from "@/components/dashboard/ticket-table-row";
 import { UnreadDot } from "@/components/ui/unread-dot";
 import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
@@ -53,14 +63,14 @@ const SERVICE_VIEWS = ["open", "closed"] as const;
 type ServiceView = (typeof SERVICE_VIEWS)[number];
 const DEFAULT_SERVICE_VIEW: ServiceView = "open";
 
-const SERVICE_TYPE_TABS = [
+const SERVICE_TYPES = [
   { value: ServiceType.CUSTOM_TRAME, label: "Trames" },
   { value: ServiceType.MATERIAL_ORDER, label: "Matériaux" },
   { value: ServiceType.BUILD_PRINT, label: "Prints" },
   { value: ServiceType.CUSTOM_ITEM, label: "Items" },
   { value: ServiceType.DEV_SUGGESTION, label: "Suggestions" },
 ];
-const SERVICE_TYPE_FILTERS = ["all", ...SERVICE_TYPE_TABS.map(({ value }) => value)] as const;
+const SERVICE_TYPE_FILTERS = ["all", ...SERVICE_TYPES.map(({ value }) => value)] as const;
 type ServiceTypeFilter = "all" | ServiceType;
 
 function isServiceView(value: unknown): value is ServiceView {
@@ -68,13 +78,12 @@ function isServiceView(value: unknown): value is ServiceView {
 }
 
 function isServiceTypeFilter(value: unknown): value is ServiceTypeFilter {
-  return (
-    typeof value === "string" && (SERVICE_TYPE_FILTERS as readonly string[]).includes(value)
-  );
+  return typeof value === "string" && (SERVICE_TYPE_FILTERS as readonly string[]).includes(value);
 }
 
 type PageProps = {
   searchParams: Promise<{
+    q?: string;
     tab?: string;
     type?: string;
     page?: string;
@@ -100,15 +109,15 @@ export default async function ServicesStaffListPage(props: PageProps) {
     redirect(redirectUrl);
   }
 
+  const query = typeof searchParams.q === "string" ? searchParams.q.trim() : "";
   const page = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
   const pageSize = resolvePageSize(searchParams.pageSize, savedPrefs.pageSize, DEFAULT_PAGE_SIZE);
-  const view: ServiceView = isServiceView(searchParams.tab) ? searchParams.tab : DEFAULT_SERVICE_VIEW;
+  const view: ServiceView = isServiceView(searchParams.tab)
+    ? searchParams.tab
+    : DEFAULT_SERVICE_VIEW;
   const typeFilter: ServiceTypeFilter = isServiceTypeFilter(searchParams.type)
     ? searchParams.type
     : "all";
-
-  const unreadRequests = await getUnreadServiceRequests(staffUser);
-  const unreadIds = new Set(unreadRequests.map((request) => request.id));
 
   const typeWhere: Prisma.ServiceRequestWhereInput =
     typeFilter === "all" ? {} : { type: typeFilter };
@@ -116,53 +125,89 @@ export default async function ServicesStaffListPage(props: PageProps) {
     status: { in: target === "open" ? openServiceStatuses : closedServiceStatuses },
   });
 
-  const [openCount, closedCount, typeCounts, requests] = await Promise.all([
-    prisma.serviceRequest.count({ where: { AND: [typeWhere, viewWhere("open")] } }),
-    prisma.serviceRequest.count({ where: { AND: [typeWhere, viewWhere("closed")] } }),
-    prisma.serviceRequest.groupBy({
-      by: ["type"],
-      where: viewWhere(view),
-      _count: { _all: true },
-    }),
-    prisma.serviceRequest.findMany({
-      where: { AND: [typeWhere, viewWhere(view)] },
-      include: {
-        player: {
-          select: {
-            minecraftUsername: true,
-            discordDisplayName: true,
-            discordAvatarUrl: true,
-            registrationStatus: true,
-            characterSheets: staffPlayerPreviewSheets,
+  const searchWhere = serviceRequestSearchWhere(query);
+  const [statusCounts, typeCounts, requests, unreadRequests, enabledTypes, availablePlayers] =
+    await Promise.all([
+      prisma.serviceRequest.groupBy({
+        by: ["status"],
+        where: { AND: [searchWhere, typeWhere] },
+        _count: { _all: true },
+      }),
+      prisma.serviceRequest.groupBy({
+        by: ["type"],
+        where: { AND: [searchWhere, viewWhere(view)] },
+        _count: { _all: true },
+      }),
+      prisma.serviceRequest.findMany({
+        where: { AND: [searchWhere, typeWhere, viewWhere(view)] },
+        include: {
+          player: {
+            select: {
+              minecraftUsername: true,
+              discordDisplayName: true,
+              discordAvatarUrl: true,
+              registrationStatus: true,
+              characterSheets: staffPlayerPreviewSheets,
+            },
           },
-        },
-        handledBy: {
-          select: { minecraftUsername: true, discordDisplayName: true },
-        },
-        conversation: {
-          select: {
-            messages: {
-              where: { deletedAt: null, authorType: { not: MessageAuthorType.SYSTEM } },
-              orderBy: { createdAt: "desc" },
-              take: 1,
-              select: {
-                body: true,
-                imageUrl: true,
-                authorId: true,
-                author: { select: { minecraftUsername: true, discordDisplayName: true } },
+          handledBy: {
+            select: { minecraftUsername: true, discordDisplayName: true },
+          },
+          conversation: {
+            select: {
+              messages: {
+                where: { deletedAt: null, authorType: { not: MessageAuthorType.SYSTEM } },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+                select: {
+                  body: true,
+                  imageUrl: true,
+                  authorId: true,
+                  author: { select: { minecraftUsername: true, discordDisplayName: true } },
+                },
               },
             },
           },
         },
-      },
-      orderBy:
-        view === "open"
-          ? [{ status: "asc" }, { lastMessageAt: "desc" }]
-          : [{ closedAt: { sort: "desc", nulls: "last" } }, { lastMessageAt: "desc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
-  ]);
+        orderBy:
+          view === "open"
+            ? [{ status: "asc" }, { lastMessageAt: "desc" }]
+            : [{ closedAt: { sort: "desc", nulls: "last" } }, { lastMessageAt: "desc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      getUnreadServiceRequests(staffUser),
+      getEnabledPlayerServiceTypes(),
+      prisma.user.findMany({
+        where: { registrationStatus: RegistrationStatus.WHITELISTED },
+        select: {
+          id: true,
+          minecraftUsername: true,
+          discordDisplayName: true,
+          discordUsername: true,
+          discordAvatarUrl: true,
+          role: true,
+          characterSheets: {
+            where: { status: CharacterStatus.ACTIVE },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: { name: true },
+          },
+        },
+        orderBy: { discordDisplayName: "asc" },
+      }),
+    ]);
+
+  const unreadIds = new Set(unreadRequests.map(({ id }) => id));
+  const countByStatus = new Map(statusCounts.map(({ status, _count }) => [status, _count._all]));
+  const openCount = openServiceStatuses.reduce(
+    (sum, status) => sum + (countByStatus.get(status) ?? 0),
+    0
+  );
+  const closedCount = closedServiceStatuses.reduce(
+    (sum, status) => sum + (countByStatus.get(status) ?? 0),
+    0
+  );
 
   const countByType = new Map(typeCounts.map((entry) => [entry.type, entry._count._all]));
   const totalForView = typeCounts.reduce((sum, entry) => sum + entry._count._all, 0);
@@ -175,33 +220,37 @@ export default async function ServicesStaffListPage(props: PageProps) {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-2xl font-semibold">Services</h1>
+        <NewServiceRequestDialog availablePlayers={availablePlayers} enabledTypes={enabledTypes} />
       </div>
 
-      <div className="flex flex-col gap-3">
-        <ViewTabs
-          mobileSelect
-          activeView={view}
-          defaultView={DEFAULT_SERVICE_VIEW}
-          tabs={[
-            { value: "open", label: "À traiter", count: openCount },
-            { value: "closed", label: "Closes", count: closedCount },
-          ]}
-        />
-        <ViewTabs<ServiceTypeFilter>
-          mobileSelect
-          paramName="type"
-          activeView={typeFilter}
-          defaultView="all"
-          tabs={[
-            { value: "all", label: "Tous", count: totalForView },
-            ...SERVICE_TYPE_TABS.map(({ value, label }) => ({
-              value,
-              label,
-              count: countByType.get(value) ?? 0,
-            })),
-          ]}
-        />
-      </div>
+      <TableSearchFilters
+        query={query}
+        filters={[
+          {
+            param: "tab",
+            label: "Statut de la demande",
+            value: view,
+            defaultValue: DEFAULT_SERVICE_VIEW,
+            items: [
+              { value: "open", label: `À traiter (${openCount})` },
+              { value: "closed", label: `Closes (${closedCount})` },
+            ],
+          },
+          {
+            param: "type",
+            label: "Type de service",
+            value: typeFilter,
+            defaultValue: "all",
+            items: [
+              { value: "all", label: `Tous les services (${totalForView})` },
+              ...SERVICE_TYPES.map(({ value, label }) => ({
+                value,
+                label: `${label} (${countByType.get(value) ?? 0})`,
+              })),
+            ],
+          },
+        ]}
+      />
 
       <Card className="gap-0 overflow-hidden py-0">
         <Table>
@@ -221,7 +270,7 @@ export default async function ServicesStaffListPage(props: PageProps) {
                   colSpan={columnCount}
                   className="text-muted-foreground py-10 text-center text-sm"
                 >
-                  Aucune demande.
+                  {query ? "Aucune demande ne correspond à la recherche." : "Aucune demande."}
                 </TableCell>
               </TableRow>
             ) : (

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Command as CommandPrimitive } from "cmdk";
-import { MagnifyingGlass, Ticket, X, CircleNotch, Users } from "@phosphor-icons/react";
+import { MagnifyingGlass, Ticket, X, CircleNotch, Users, Storefront } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
 import {
@@ -14,12 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SkinHead } from "@/components/ui/skin-head";
-import {
-  globalSearchAction,
-  type GlobalSearchPlayerResult,
-  type GlobalSearchTicketResult,
-  type GlobalSearchRpTrackingGroupResult,
-} from "@/lib/actions/search-actions";
+import { globalSearchAction, type GlobalSearchResults } from "@/lib/actions/search-actions";
 
 const QUERY_DEBOUNCE_MS = 400;
 
@@ -31,9 +26,8 @@ interface GlobalSearchDialogProps {
 export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [players, setPlayers] = useState<GlobalSearchPlayerResult[]>([]);
-  const [tickets, setTickets] = useState<GlobalSearchTicketResult[]>([]);
-  const [rpTrackingGroups, setRpTrackingGroups] = useState<GlobalSearchRpTrackingGroupResult[]>([]);
+  const [results, setResults] = useState<GlobalSearchResults | null>(null);
+  const { players = [], tickets = [], services = [], rpTrackingGroups = [] } = results ?? {};
   const [isLoading, setIsLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [, startTransition] = useTransition();
@@ -43,13 +37,12 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen) {
+      requestIdRef.current += 1;
       if (debounceRef.current) {
         clearTimeout(debounceRef.current);
       }
       setQuery("");
-      setPlayers([]);
-      setTickets([]);
-      setRpTrackingGroups([]);
+      setResults(null);
       setHasSearched(false);
       setIsLoading(false);
     }
@@ -67,6 +60,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
 
   function handleQueryChange(value: string) {
     setQuery(value);
+    const currentRequestId = ++requestIdRef.current;
 
     if (debounceRef.current) {
       clearTimeout(debounceRef.current);
@@ -74,31 +68,23 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
 
     const trimmed = value.trim();
     if (trimmed.length < 3) {
-      setPlayers([]);
-      setTickets([]);
-      setRpTrackingGroups([]);
+      setResults(null);
       setHasSearched(false);
       setIsLoading(false);
       return;
     }
 
     setIsLoading(true);
-    const currentRequestId = ++requestIdRef.current;
-
     debounceRef.current = setTimeout(async () => {
       try {
         const results = await globalSearchAction(trimmed);
         if (currentRequestId === requestIdRef.current) {
-          setPlayers(results.players);
-          setTickets(results.tickets);
-          setRpTrackingGroups(results.rpTrackingGroups);
+          setResults(results);
           setHasSearched(true);
         }
       } catch {
         if (currentRequestId === requestIdRef.current) {
-          setPlayers([]);
-          setTickets([]);
-          setRpTrackingGroups([]);
+          setResults(null);
           setHasSearched(true);
         }
       } finally {
@@ -127,6 +113,13 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
     });
   }
 
+  function handleSelectService(id: string) {
+    handleOpenChange(false);
+    startTransition(() => {
+      router.push(`/staff/services/${id}`);
+    });
+  }
+
   function handleSelectGroup(id: string) {
     handleOpenChange(false);
     startTransition(() => {
@@ -143,7 +136,8 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
         <DialogHeader className="sr-only">
           <DialogTitle>Recherche générale</DialogTitle>
           <DialogDescription>
-            Recherche de joueurs dans l&apos;atlas, de tickets staff et de suivis RP de groupe
+            Recherche de joueurs dans l&apos;atlas, de tickets, de demandes de service et de suivis
+            RP de groupe
           </DialogDescription>
         </DialogHeader>
 
@@ -157,7 +151,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
             <CommandPrimitive.Input
               value={query}
               onValueChange={handleQueryChange}
-              placeholder="Rechercher un joueur, un ticket ou un suivi RP..."
+              placeholder="Rechercher un joueur, un ticket, un service…"
               className="placeholder:text-muted-foreground text-foreground flex w-full bg-transparent text-sm outline-none"
               autoFocus
             />
@@ -189,6 +183,7 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
               hasSearched &&
               players.length === 0 &&
               tickets.length === 0 &&
+              services.length === 0 &&
               rpTrackingGroups.length === 0 && (
                 <div className="text-muted-foreground py-8 text-center text-sm select-none">
                   Aucun résultat.
@@ -292,6 +287,43 @@ export function GlobalSearchDialog({ open, onOpenChange }: GlobalSearchDialogPro
                         <Ticket className="size-4 shrink-0" />
                       </div>
                       <span className="truncate text-sm font-medium">{ticket.label}</span>
+                    </CommandPrimitive.Item>
+                  ))}
+                </div>
+              </CommandPrimitive.Group>
+            )}
+
+            {services.length > 0 && (
+              <CommandPrimitive.Group
+                heading={undefined}
+                className={cn(
+                  "overflow-hidden",
+                  (players.length > 0 || tickets.length > 0 || rpTrackingGroups.length > 0) &&
+                    "mt-3"
+                )}
+              >
+                <div className="mb-1.5 flex items-center px-2.5 py-1 select-none">
+                  <span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                    Services
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  {services.map((service) => (
+                    <CommandPrimitive.Item
+                      key={service.id}
+                      value={`service-${service.id}`}
+                      onSelect={() => handleSelectService(service.id)}
+                      className="data-selected:bg-muted data-selected:text-foreground hover:bg-muted/80 text-foreground flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors outline-none select-none"
+                    >
+                      <div className="bg-muted text-muted-foreground border-border flex size-8 shrink-0 items-center justify-center rounded-lg border">
+                        <Storefront className="size-4" />
+                      </div>
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-sm font-medium">{service.title}</span>
+                        <span className="text-muted-foreground truncate text-xs">
+                          {service.sublabel}
+                        </span>
+                      </div>
                     </CommandPrimitive.Item>
                   ))}
                 </div>

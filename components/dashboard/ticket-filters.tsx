@@ -43,15 +43,6 @@ export function TicketFilters({
   hasActiveSort?: boolean;
   availableCategories?: { slug: string; name: string }[];
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [prevQuery, setPrevQuery] = useState(query);
-  const [queryInput, setQueryInput] = useState(query);
-  const [lastDispatchedQuery, setLastDispatchedQuery] = useState(query);
-  const [, startTransition] = useTransition();
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const categoryItems: TicketFilterCategoryOption[] =
     availableCategories && availableCategories.length > 0
       ? [
@@ -62,6 +53,56 @@ export function TicketFilters({
           })),
         ]
       : DEFAULT_CATEGORY_ITEMS;
+
+  return (
+    <TableSearchFilters
+      query={query}
+      hasActiveSort={hasActiveSort}
+      filters={[
+        {
+          param: "category",
+          label: "Type de ticket",
+          value: category ?? ALL_VALUE,
+          defaultValue: ALL_VALUE,
+          items: categoryItems,
+        },
+      ]}
+    />
+  );
+}
+
+interface TableFilter {
+  param: string;
+  label: string;
+  value: string;
+  defaultValue: string;
+  items: TicketFilterCategoryOption[];
+}
+
+export function TableSearchFilters({
+  query,
+  filters,
+  hasActiveSort = false,
+}: {
+  query: string;
+  filters: TableFilter[];
+  hasActiveSort?: boolean;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [prevQuery, setPrevQuery] = useState(query);
+  const [queryInput, setQueryInput] = useState(query);
+  const [lastDispatchedQuery, setLastDispatchedQuery] = useState(query);
+  const [, startTransition] = useTransition();
+  const currentSearch = searchParams.toString();
+  const paramsRef = useRef({ currentSearch, pendingSearch: currentSearch });
+  useEffect(() => {
+    if (paramsRef.current.currentSearch !== currentSearch) {
+      paramsRef.current = { currentSearch, pendingSearch: currentSearch };
+    }
+  }, [currentSearch]);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (prevQuery !== query) {
     setPrevQuery(query);
@@ -74,11 +115,12 @@ export function TicketFilters({
   }
 
   function updateParams(next: Record<string, string>) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(paramsRef.current.pendingSearch);
     const prefsToUpdate: Record<string, string | undefined> = {};
 
     for (const [key, value] of Object.entries(next)) {
-      if (value && value !== ALL_VALUE) {
+      const defaultValue = filters.find((filter) => filter.param === key)?.defaultValue;
+      if (value && value !== defaultValue) {
         params.set(key, value);
         if (!TRANSIENT_PARAMS.has(key)) {
           prefsToUpdate[key] = value;
@@ -96,8 +138,10 @@ export function TicketFilters({
     }
 
     params.set("page", "1");
+    const nextSearch = params.toString();
+    paramsRef.current.pendingSearch = nextSearch;
     startTransition(() => {
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      router.replace(`${pathname}?${nextSearch}`, { scroll: false });
     });
   }
 
@@ -137,6 +181,7 @@ export function TicketFilters({
       <div className="relative w-full sm:w-auto">
         <MagnifyingGlass className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
         <Input
+          aria-label="Rechercher par intitulé ou joueur"
           value={queryInput}
           onChange={(event) => handleQueryChange(event.target.value)}
           placeholder="Rechercher par intitulé ou joueur..."
@@ -154,25 +199,30 @@ export function TicketFilters({
         ) : null}
       </div>
 
-      <Select
-        items={categoryItems}
-        value={category ?? ALL_VALUE}
-        onValueChange={(value) => updateParams({ category: value ?? ALL_VALUE })}
-      >
-        <SelectTrigger className="w-full sm:w-52">
-          <SelectValue placeholder="Type de ticket">
-            {categoryItems.find((item) => item.value === (category ?? ALL_VALUE))?.label ??
-              "Type de ticket"}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {categoryItems.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {filters.map(({ param, label, value, defaultValue, items }) => (
+        <Select
+          key={param}
+          items={items}
+          value={value}
+          onValueChange={(next) => {
+            if (debounceRef.current) clearTimeout(debounceRef.current);
+            const trimmed = queryInput.trim();
+            setLastDispatchedQuery(trimmed);
+            updateParams({ q: trimmed, [param]: next ?? defaultValue });
+          }}
+        >
+          <SelectTrigger aria-label={label} className="w-full sm:w-auto sm:min-w-36">
+            <SelectValue placeholder={label} />
+          </SelectTrigger>
+          <SelectContent>
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ))}
     </div>
   );
 }
