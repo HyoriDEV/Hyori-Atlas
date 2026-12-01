@@ -61,7 +61,7 @@ export function ServiceRequestDetailView({
       <div className="grid min-h-0 flex-1 gap-6 @3xl/service-detail:grid-cols-2">
         <section
           aria-labelledby="service-request-title"
-          className="border-border/70 hidden min-h-0 min-w-0 flex-col gap-5 overflow-y-auto border-r pr-5 @3xl/service-detail:flex"
+          className="hidden min-h-0 min-w-0 flex-col gap-4 overflow-y-auto overscroll-contain p-px @3xl/service-detail:flex"
         >
           <header className="flex flex-col gap-2.5">
             <h1

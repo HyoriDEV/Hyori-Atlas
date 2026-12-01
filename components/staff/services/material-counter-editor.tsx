@@ -45,34 +45,37 @@ export function MaterialCounterEditor({
   }
 
   return (
-    <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
-      <Label htmlFor={inputId}>Comptoir attribué</Label>
-      <Select
-        items={materialCounterOptions}
-        value={counter}
-        onValueChange={setCounter}
-        disabled={isPending}
-      >
-        <SelectTrigger id={inputId} className="w-full">
-          <SelectValue placeholder="À attribuer" />
-        </SelectTrigger>
-        <SelectContent>
-          {materialCounterOptions.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Button
-        size="sm"
-        variant="outline"
-        type="submit"
-        disabled={!counter || counter === assignedCounter || isPending}
-        className="self-start"
-      >
-        {isPending ? "Enregistrement…" : "Enregistrer le comptoir"}
-      </Button>
+    <form className="flex flex-col gap-1.5" onSubmit={handleSubmit}>
+      <Label htmlFor={inputId} className="text-muted-foreground text-xs">
+        Comptoir attribué
+      </Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          items={materialCounterOptions}
+          value={counter}
+          onValueChange={setCounter}
+          disabled={isPending}
+        >
+          <SelectTrigger id={inputId} size="sm" className="min-w-24 flex-1">
+            <SelectValue placeholder="À attribuer" />
+          </SelectTrigger>
+          <SelectContent>
+            {materialCounterOptions.map(({ value, label }) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          size="sm"
+          variant="outline"
+          type="submit"
+          disabled={!counter || counter === assignedCounter || isPending}
+        >
+          {isPending ? "Enregistrement…" : "Enregistrer le comptoir"}
+        </Button>
+      </div>
     </form>
   );
 }
