@@ -38,11 +38,11 @@ export function ServiceRequestDetailView({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-3 sm:gap-4">
+    <div className="@container/service-detail flex h-full min-h-0 flex-1 flex-col gap-3 sm:gap-4">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         {backLink}
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <div className="lg:hidden">
+          <div className="@3xl/service-detail:hidden">
             <ServiceRequestDetailsSheet title={title} badges={badges}>
               {details}
             </ServiceRequestDetailsSheet>
@@ -51,17 +51,17 @@ export function ServiceRequestDetailView({
         </div>
       </div>
 
-      <header className="flex min-w-0 shrink-0 flex-col gap-1.5 lg:hidden">
+      <header className="flex min-w-0 shrink-0 flex-col gap-1.5 @3xl/service-detail:hidden">
         <h1 className="font-heading line-clamp-2 text-base leading-snug font-semibold wrap-anywhere sm:text-lg">
           {title}
         </h1>
         {badges}
       </header>
 
-      <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-7">
+      <div className="grid min-h-0 flex-1 gap-6 @3xl/service-detail:grid-cols-2">
         <section
           aria-labelledby="service-request-title"
-          className="border-border/70 hidden min-h-0 min-w-0 flex-col gap-5 overflow-y-auto border-r pr-4 lg:col-span-2 lg:flex xl:pr-5"
+          className="border-border/70 hidden min-h-0 min-w-0 flex-col gap-5 overflow-y-auto border-r pr-5 @3xl/service-detail:flex"
         >
           <header className="flex flex-col gap-2.5">
             <h1
@@ -75,10 +75,7 @@ export function ServiceRequestDetailView({
           {details}
         </section>
 
-        <section
-          aria-label="Conversation"
-          className="flex min-h-0 min-w-0 flex-1 flex-col lg:col-span-5"
-        >
+        <section aria-label="Conversation" className="flex min-h-0 min-w-0 flex-col">
           {children}
         </section>
       </div>
