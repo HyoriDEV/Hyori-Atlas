@@ -37,23 +37,26 @@ export function ServiceRequestDetailsSheet({
         showCloseButton={false}
         className="data-[side=right]:h-dvh data-[side=right]:w-full data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none"
       >
-        <div className="flex shrink-0 justify-end px-4 pt-3 sm:px-6">
-          <SheetClose
-            render={<Button variant="ghost" size="icon" aria-label="Fermer la demande" />}
-          >
-            <X />
-          </SheetClose>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 sm:px-6">
-          <div className="mx-auto flex max-w-xl flex-col gap-5">
-            <SheetHeader className="gap-2.5 p-0">
-              <SheetTitle className="text-xl leading-snug font-semibold wrap-anywhere">
+        <div className="border-border/60 shrink-0 border-b px-4 py-4 sm:px-6">
+          <div className="mx-auto flex max-w-xl items-start justify-between gap-2">
+            <SheetHeader className="min-w-0 gap-2 p-0">
+              <SheetTitle
+                render={<h1 />}
+                className="text-lg leading-snug font-semibold wrap-anywhere sm:text-xl"
+              >
                 {title}
               </SheetTitle>
               {badges}
             </SheetHeader>
-            {children}
+            <SheetClose
+              render={<Button variant="ghost" size="icon" aria-label="Fermer la demande" />}
+            >
+              <X />
+            </SheetClose>
           </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+          <div className="mx-auto max-w-xl">{children}</div>
         </div>
       </SheetContent>
     </Sheet>
