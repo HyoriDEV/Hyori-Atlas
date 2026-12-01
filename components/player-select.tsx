@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useMemo, useState } from "react";
 import { CaretUpDown, Check, User, Users, X } from "@phosphor-icons/react";
+import { defaultFilter, useCommandState } from "cmdk";
 
 import { cn } from "@/lib/utils";
 import { CharacterStatus, RegistrationStatus, Role } from "@/lib/generated/prisma/enums";
@@ -174,6 +175,32 @@ export interface PlayerMultiSelectProps extends PlayerSelectBaseProps {
 
 export type PlayerSelectProps = PlayerSingleSelectProps | PlayerMultiSelectProps;
 
+const SEARCH_RESULT_LIMIT = 5;
+
+function normalizePlayerSearch(value: string) {
+  return value.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function scorePlayerSearch(player: PlayerOption, query: string) {
+  const names = [
+    getPlayerRpName(player),
+    player.minecraftUsername,
+    player.discordDisplayName,
+    player.discordUsername,
+    player.discordUsername && `@${player.discordUsername}`,
+    player.id,
+  ];
+
+  return names.reduce((bestScore, name) => {
+    if (!name || bestScore === 4) return bestScore;
+    const normalizedName = normalizePlayerSearch(name);
+    if (normalizedName === query) return 4;
+    if (normalizedName.startsWith(query)) return Math.max(bestScore, 3);
+    if (normalizedName.includes(query)) return Math.max(bestScore, 2);
+    return Math.max(bestScore, defaultFilter(normalizedName, query));
+  }, 0);
+}
+
 export function PlayerSelectItem({
   player,
   isSelected,
@@ -193,22 +220,10 @@ export function PlayerSelectItem({
 }) {
   const displayName = getPlayerDisplayName(player);
   const secondaryName = getPlayerSecondaryName(player);
-  const rpName = getPlayerRpName(player);
-  const accountName = getPlayerAccountName(player);
-  const searchKeywords = [
-    rpName ?? "",
-    accountName,
-    player.minecraftUsername ?? "",
-    player.discordDisplayName ?? "",
-    player.discordUsername ? `@${player.discordUsername}` : "",
-    player.discordUsername ?? "",
-  ]
-    .filter(Boolean)
-    .join(" ");
 
   return (
     <CommandItem
-      value={`${player.id} ${searchKeywords}`}
+      value={player.id}
       disabled={isDisabled}
       onSelect={onSelect}
       className={cn(
@@ -269,6 +284,84 @@ export function PlayerSelectItem({
         />
       ) : null}
     </CommandItem>
+  );
+}
+
+function PlayerSelectResults({
+  players,
+  selectedIds,
+  disabledIds,
+  disabledItemReason,
+  showStatusBadges,
+  emptyText,
+  onSelect,
+}: {
+  players: PlayerOption[];
+  selectedIds: string[];
+  disabledIds: string[];
+  disabledItemReason: PlayerSelectBaseProps["disabledItemReason"];
+  showStatusBadges: boolean;
+  emptyText: string;
+  onSelect: (player: PlayerOption) => void;
+}) {
+  const search = useCommandState((state) => state.search);
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const disabledIdSet = useMemo(() => new Set(disabledIds), [disabledIds]);
+  const results = useMemo(() => {
+    const query = normalizePlayerSearch(search);
+    if (!query) return players;
+
+    return players
+      .map((player) => ({ player, score: scorePlayerSearch(player, query) }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, SEARCH_RESULT_LIMIT)
+      .map(({ player }) => player);
+  }, [players, search]);
+
+  React.useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+
+    list.scrollTop = 0;
+    // cmdk scrolls the active option into view while it updates the keyboard selection.
+    const frame = requestAnimationFrame(() => {
+      list.scrollTop = 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [search]);
+
+  return (
+    <CommandList ref={listRef} className="max-h-56 overflow-y-auto p-1 [overflow-anchor:none]">
+      {results.length === 0 ? (
+        <CommandEmpty className="text-muted-foreground py-4 text-center text-xs">
+          {emptyText}
+        </CommandEmpty>
+      ) : (
+        <CommandGroup>
+          {results.map((player) => {
+            const isDisabled = disabledIdSet.has(player.id);
+            const disabledReason = isDisabled
+              ? typeof disabledItemReason === "function"
+                ? disabledItemReason(player)
+                : disabledItemReason
+              : undefined;
+
+            return (
+              <PlayerSelectItem
+                key={player.id}
+                player={player}
+                isSelected={selectedIds.includes(player.id)}
+                isDisabled={isDisabled}
+                disabledReason={disabledReason}
+                showStatusBadge={showStatusBadges}
+                onSelect={() => onSelect(player)}
+              />
+            );
+          })}
+        </CommandGroup>
+      )}
+    </CommandList>
   );
 }
 
@@ -508,12 +601,6 @@ export function PlayerSelect(props: PlayerSelectProps) {
     },
     [props]
   );
-  const getDisabledReason = (player: PlayerOption): string | undefined => {
-    if (typeof disabledItemReason === "function") {
-      return disabledItemReason(player);
-    }
-    return disabledItemReason;
-  };
   const triggerElement = useMemo(() => {
     if (renderTrigger) {
       if (typeof renderTrigger === "function") {
@@ -653,8 +740,6 @@ export function PlayerSelect(props: PlayerSelectProps) {
     handleClearAll,
   ]);
 
-  const disabledIdSet = useMemo(() => new Set(disabledIds), [disabledIds]);
-
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger render={triggerElement} />
@@ -663,7 +748,7 @@ export function PlayerSelect(props: PlayerSelectProps) {
         side={side}
         className={cn("w-[280px] p-0 text-xs shadow-lg", popoverClassName)}
       >
-        <Command className="w-full">
+        <Command className="w-full" shouldFilter={false}>
           <CommandInput placeholder={searchPlaceholder} />
           {isMultiple && showSummaryBar && selectedPlayers.length > 0 && (
             <div className="bg-muted/40 text-muted-foreground flex items-center justify-between border-b px-2.5 py-1 text-[10px]">
@@ -682,38 +767,15 @@ export function PlayerSelect(props: PlayerSelectProps) {
               )}
             </div>
           )}
-          <CommandList className="max-h-56 overflow-y-auto p-1">
-            <CommandEmpty className="text-muted-foreground py-4 text-center text-xs">
-              {emptyText}
-            </CommandEmpty>
-            <CommandGroup>
-              {visiblePlayers.map((player) => {
-                const isSelected = selectedIds.includes(player.id);
-                const isItemDisabled = disabledIdSet.has(player.id);
-                const reason = isItemDisabled ? getDisabledReason(player) : undefined;
-
-                return (
-                  <PlayerSelectItem
-                    key={player.id}
-                    player={player}
-                    isSelected={isSelected}
-                    isDisabled={isItemDisabled}
-                    disabledReason={reason}
-                    showStatusBadge={showStatusBadges}
-                    showCheck={true}
-                    onSelect={() => {
-                      if (isItemDisabled) return;
-                      if (isMultiple) {
-                        handleToggleMulti(player);
-                      } else {
-                        handleSelectSingle(player);
-                      }
-                    }}
-                  />
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
+          <PlayerSelectResults
+            players={visiblePlayers}
+            selectedIds={selectedIds}
+            disabledIds={disabledIds}
+            disabledItemReason={disabledItemReason}
+            showStatusBadges={showStatusBadges}
+            emptyText={emptyText}
+            onSelect={isMultiple ? handleToggleMulti : handleSelectSingle}
+          />
         </Command>
       </PopoverContent>
     </Popover>
