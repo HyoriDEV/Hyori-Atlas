@@ -53,6 +53,7 @@ export default async function ServiceRequestStaffDetailPage({
         select: {
           minecraftUsername: true,
           discordDisplayName: true,
+          registrationStatus: true,
           characterSheets: staffPlayerPreviewSheets,
         },
       },
@@ -118,7 +119,7 @@ export default async function ServiceRequestStaffDetailPage({
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
               <PlayerPreviewLink
                 href={`/staff/atlas/${request.playerId}`}
-                preview={getStaffPlayerPreview(request.player.characterSheets)}
+                preview={getStaffPlayerPreview(request.player)}
                 className="hover:text-foreground font-medium"
               >
                 {playerName}

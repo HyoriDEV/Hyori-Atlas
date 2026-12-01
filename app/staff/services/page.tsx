@@ -126,6 +126,7 @@ export default async function ServicesStaffListPage(props: PageProps) {
             minecraftUsername: true,
             discordDisplayName: true,
             discordAvatarUrl: true,
+            registrationStatus: true,
             characterSheets: staffPlayerPreviewSheets,
           },
         },
@@ -289,7 +290,7 @@ export default async function ServicesStaffListPage(props: PageProps) {
                         )}
                         <PlayerPreviewLink
                           href={href}
-                          preview={getStaffPlayerPreview(request.player.characterSheets)}
+                          preview={getStaffPlayerPreview(request.player)}
                           className="font-medium"
                         >
                           {playerName}

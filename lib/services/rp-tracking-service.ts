@@ -364,7 +364,7 @@ export async function getRpTrackingPlayerContexts(
   for (const playerId of playerIds) {
     const sheet = sheetByPlayer.get(playerId);
     contexts.set(playerId, {
-      character: serializeStaffPlayerPreview(sheet),
+      character: sheet ? serializeStaffPlayerPreview(RegistrationStatus.WHITELISTED, sheet) : null,
       writing: (sheet && writingBySheet.get(sheet.id)) ?? {
         chapterCount: 0,
         wordCount: 0,

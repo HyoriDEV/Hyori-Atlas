@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 import { UserMinus, UserPlus } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
@@ -164,10 +164,10 @@ export function TicketMembersManager({
                     </div>
                   </div>
                 ) : (
-                  <Link
+                  <PlayerPreviewLink
                     href={`/staff/atlas/${member.userId}`}
+                    playerId={member.userId}
                     className="flex items-center gap-3 transition-opacity hover:opacity-80"
-                    title={`Voir la fiche Atlas de ${name}`}
                   >
                     {member.minecraftUsername ? (
                       <SkinHead size="sm" username={member.minecraftUsername} />
@@ -187,7 +187,7 @@ export function TicketMembersManager({
                         )}
                       </div>
                     </div>
-                  </Link>
+                  </PlayerPreviewLink>
                 )}
                 {!readOnly && (
                   <Button

@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -32,6 +40,7 @@ import type { SerializedConversationMessage } from "@/lib/services/conversation-
 import { MessageAuthorType, TicketStatus } from "@/lib/generated/prisma/enums";
 import { formatDate, formatShortTime } from "@/lib/date";
 import { SkinHead } from "@/components/ui/skin-head";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,11 +71,37 @@ interface MessageGroup {
   messages: SerializedConversationMessage[];
 }
 
+function ConversationAuthorLink({
+  playerId,
+  title,
+  className,
+  showPlayerPreview,
+  children,
+}: {
+  playerId: string;
+  title: string;
+  className: string;
+  showPlayerPreview: boolean;
+  children: ReactNode;
+}) {
+  const href = `/staff/atlas/${playerId}`;
+  return showPlayerPreview ? (
+    <PlayerPreviewLink playerId={playerId} href={href} className={className} aria-label={title}>
+      {children}
+    </PlayerPreviewLink>
+  ) : (
+    <Link href={href} className={className} title={title}>
+      {children}
+    </Link>
+  );
+}
+
 export function ConversationChat({
   conversationId,
   initialMessages,
   viewerId,
   viewerIsStaff,
+  showPlayerPreviews = false,
   sendAction,
   refreshOnNewMessage = false,
   disabled = false,
@@ -80,6 +115,7 @@ export function ConversationChat({
   initialMessages: SerializedConversationMessage[];
   viewerId: string;
   viewerIsStaff: boolean;
+  showPlayerPreviews?: boolean;
   sendAction: (
     conversationId: string,
     body?: string,
@@ -1031,8 +1067,9 @@ export function ConversationChat({
                       >
                         {isFirst ? (
                           viewerIsStaff && group.authorId ? (
-                            <Link
-                              href={`/staff/atlas/${group.authorId}`}
+                            <ConversationAuthorLink
+                              playerId={group.authorId}
+                              showPlayerPreview={showPlayerPreviews}
                               className="transition-opacity hover:opacity-80"
                               title={`Voir la fiche Atlas de ${group.displayName}`}
                             >
@@ -1059,7 +1096,7 @@ export function ConversationChat({
                                   </AvatarFallback>
                                 </Avatar>
                               )}
-                            </Link>
+                            </ConversationAuthorLink>
                           ) : group.authorType === MessageAuthorType.STAFF ? (
                             <Avatar size="sm">
                               <AvatarImage
@@ -1104,8 +1141,9 @@ export function ConversationChat({
                             )}
                           >
                             {viewerIsStaff && group.authorId ? (
-                              <Link
-                                href={`/staff/atlas/${group.authorId}`}
+                              <ConversationAuthorLink
+                                playerId={group.authorId}
+                                showPlayerPreview={showPlayerPreviews}
                                 className={cn(
                                   "text-sm font-medium hover:underline",
                                   (group.displayName === "Staff" ||
@@ -1116,7 +1154,7 @@ export function ConversationChat({
                                 title={`Voir la fiche Atlas de ${group.displayName}`}
                               >
                                 {group.displayName}
-                              </Link>
+                              </ConversationAuthorLink>
                             ) : (
                               <span
                                 className={cn(

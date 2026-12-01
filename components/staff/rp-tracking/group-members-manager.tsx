@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
+import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 import { UserPlus, UserMinus, CircleNotch } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
@@ -154,10 +154,10 @@ export function GroupMembersManager({
                   </div>
                 </div>
               ) : (
-                <Link
+                <PlayerPreviewLink
                   href={`/staff/atlas/${member.userId}`}
+                  playerId={member.userId}
                   className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80"
-                  title={`Voir la fiche Atlas de ${member.playerName}`}
                 >
                   {member.minecraftUsername ? (
                     <SkinHead size="sm" username={member.minecraftUsername} />
@@ -181,7 +181,7 @@ export function GroupMembersManager({
                       </span>
                     )}
                   </div>
-                </Link>
+                </PlayerPreviewLink>
               )}
 
               {!readOnly && (

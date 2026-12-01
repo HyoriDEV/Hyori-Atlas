@@ -1,13 +1,11 @@
 import "server-only";
 
 import { getCharacterClassDefinition } from "@/lib/character-classes";
-import { CharacterStatus } from "@/lib/generated/prisma/enums";
+import { CharacterStatus, type RegistrationStatus } from "@/lib/generated/prisma/enums";
 import type { Prisma } from "@/lib/generated/prisma/client";
-import { characterStatusLabels } from "@/lib/navigation";
 
 export const staffPlayerPreviewSelect = {
   name: true,
-  civilStatus: true,
   assignedClass: true,
   status: true,
 } satisfies Prisma.CharacterSheetSelect;
@@ -21,27 +19,29 @@ export const staffPlayerPreviewSheets = {
 
 export type StaffPlayerPreview = {
   name: string | null;
-  occupation: string | null;
   className: string | null;
-  characterStatus: string | null;
+  registrationStatus: RegistrationStatus;
 };
 
-export function getStaffPlayerPreview(sheets: PreviewSheet[]): StaffPlayerPreview | null {
+export function getStaffPlayerPreview(player: {
+  registrationStatus: RegistrationStatus;
+  characterSheets: PreviewSheet[];
+}): StaffPlayerPreview {
+  const sheets = player.characterSheets;
   return serializeStaffPlayerPreview(
+    player.registrationStatus,
     sheets.find((sheet) => sheet.status === CharacterStatus.ACTIVE) ?? sheets[0]
   );
 }
 
 export function serializeStaffPlayerPreview(
+  registrationStatus: RegistrationStatus,
   sheet?: PreviewSheet | null
-): StaffPlayerPreview | null {
-  if (!sheet) return null;
-
+): StaffPlayerPreview {
+  const name = sheet?.name.trim();
   return {
-    name: sheet.name.trim() || null,
-    occupation: sheet.civilStatus.trim() || null,
-    className: sheet.assignedClass ? getCharacterClassDefinition(sheet.assignedClass).label : null,
-    characterStatus:
-      sheet.status === CharacterStatus.ACTIVE ? null : characterStatusLabels[sheet.status],
+    name: name && name.toLocaleLowerCase("fr") !== "nouveau personnage" ? name : null,
+    className: sheet?.assignedClass ? getCharacterClassDefinition(sheet.assignedClass).label : null,
+    registrationStatus,
   };
 }

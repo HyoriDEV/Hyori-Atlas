@@ -54,7 +54,7 @@ export interface RpTrackingWorkspaceProps {
     discordUsername: string;
     discordAvatarUrl: string | null;
   };
-  playerPreview: StaffPlayerPreview | null;
+  playerPreview: StaffPlayerPreview;
   handledState: {
     isPending: boolean;
     isHandledWithoutReply: boolean;
@@ -438,6 +438,7 @@ export function RpTrackingWorkspace({
             initialMessages={initialMessages}
             viewerId={viewerId}
             viewerIsStaff
+            showPlayerPreviews
             sendAction={sendStaffConversationMessage}
             emptyBadge="Début du suivi RP."
             composerMaxHeight="40vh"
