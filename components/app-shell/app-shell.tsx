@@ -203,9 +203,12 @@ export function AppShell({
     .filter((group) => group.items.length > 0);
 
   const allNavItems = groups.flatMap((group) => group.items);
+  const isServiceDetailPage =
+    pathname?.startsWith("/staff/services/") || pathname?.startsWith("/player/services/");
   const isFullWidth =
     !pathname?.startsWith("/staff/rp-tracking/groups/") &&
-    (pathname === "/staff" ||
+    (isServiceDetailPage ||
+      pathname === "/staff" ||
       allNavItems.some((item) => {
         if (!item.fullWidth) return false;
         const isExactRoot =
@@ -222,8 +225,7 @@ export function AppShell({
   const isConversationPage = Boolean(
     (pathname?.startsWith("/staff/tickets/") && pathname !== "/staff/tickets") ||
     (pathname?.startsWith("/player/tickets/") && pathname !== "/player/tickets") ||
-    pathname?.startsWith("/staff/services/") ||
-    pathname?.startsWith("/player/services/") ||
+    isServiceDetailPage ||
     (pathname?.startsWith("/staff/rp-tracking/") && pathname !== "/staff/rp-tracking") ||
     pathname === "/player/rp-tracking" ||
     pathname === "/staff/backlog" ||
