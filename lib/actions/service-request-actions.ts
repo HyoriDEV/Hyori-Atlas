@@ -23,20 +23,23 @@ import {
   MessageAuthorType,
   Role,
   ServiceRequestStatus,
+  ServiceType,
 } from "@/lib/generated/prisma/enums";
 import {
   SERVICE_STATUS_NOTE_MAX_LENGTH,
   SERVICE_TITLE_MAX_LENGTH,
+  getPlayerServiceFormFields,
   getServiceDefinition,
   getServiceDetailEntries,
   getServiceFieldMaxLength,
   isServiceRequestClosed,
   isServiceType,
+  materialCounterOptions,
+  openServiceStatuses,
   serviceStatusLabels,
   serviceTypeLabels,
   serviceTypeShortLabels,
 } from "@/lib/service-requests";
-import type { ServiceType } from "@/lib/generated/prisma/enums";
 
 const BOT_DESCRIPTION_MAX_LENGTH = 2000;
 
@@ -208,14 +211,12 @@ export async function createServiceRequest(
     throw new Error(`${definition.titleLabel} : champ requis.`);
   }
   if (title.length > SERVICE_TITLE_MAX_LENGTH) {
-    throw new Error(
-      `${definition.titleLabel} : ${SERVICE_TITLE_MAX_LENGTH} caractères maximum.`
-    );
+    throw new Error(`${definition.titleLabel} : ${SERVICE_TITLE_MAX_LENGTH} caractères maximum.`);
   }
 
   const rawDetails = input.details && typeof input.details === "object" ? input.details : {};
   const details: Record<string, string> = {};
-  for (const field of definition.fields) {
+  for (const field of getPlayerServiceFormFields(definition)) {
     const raw = rawDetails[field.key];
     const value = typeof raw === "string" ? raw.trim() : "";
     if (!value) {
@@ -402,6 +403,31 @@ export async function sendStaffServiceRequestMessage(
   revalidateServicePaths(requestId);
 
   return { success: true };
+}
+
+export async function assignMaterialCounter(
+  requestId: string,
+  counter: string
+): Promise<{ error?: string }> {
+  const { request } = await findServiceRequestAsStaff(requestId);
+  if (!request || request.type !== ServiceType.MATERIAL_ORDER) {
+    return { error: "Commande de matériaux introuvable." };
+  }
+  if (!materialCounterOptions.some(({ value }) => value === counter)) {
+    return { error: "Comptoir invalide." };
+  }
+
+  const details = request.details;
+  const existingDetails =
+    details && typeof details === "object" && !Array.isArray(details) ? details : {};
+  const { count } = await prisma.serviceRequest.updateMany({
+    where: { id: requestId, status: { in: openServiceStatuses } },
+    data: { details: { ...existingDetails, assignedCounter: counter } },
+  });
+  if (!count) return { error: "Cette commande est close." };
+
+  revalidateServicePaths(requestId);
+  return {};
 }
 
 export async function updateServiceRequestStatus(

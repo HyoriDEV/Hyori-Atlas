@@ -1,4 +1,5 @@
-import type { ServiceRequestStatus, ServiceType } from "@/lib/generated/prisma/enums";
+import type { ReactNode } from "react";
+import { ServiceType, type ServiceRequestStatus } from "@/lib/generated/prisma/enums";
 import {
   getServiceDetailEntries,
   serviceStatusBadgeVariant,
@@ -15,8 +16,10 @@ export interface ServiceRequestDetailsProps {
   details: unknown;
   createdAt: Date;
   closedAt?: Date | null;
+  viewer?: "player" | "staff";
   /** Nom du membre du staff qui suit la demande (affiché côté staff seulement). */
   handledByName?: string | null;
+  counterEditor?: ReactNode;
   className?: string;
 }
 
@@ -27,10 +30,19 @@ export function ServiceRequestDetails({
   details,
   createdAt,
   closedAt,
+  viewer = "player",
   handledByName,
+  counterEditor,
   className,
 }: ServiceRequestDetailsProps) {
-  const entries = getServiceDetailEntries(type, details);
+  const entries = getServiceDetailEntries(type, details, viewer);
+  const visibleEntries = counterEditor
+    ? entries.filter(({ key }) => key !== "assignedCounter")
+    : entries;
+  const showUnassignedCounter =
+    type === ServiceType.MATERIAL_ORDER &&
+    !counterEditor &&
+    !entries.some(({ key }) => key === "assignedCounter");
 
   return (
     <div className={cn("bg-card flex flex-col gap-4 rounded-xl border p-4", className)}>
@@ -64,18 +76,26 @@ export function ServiceRequestDetails({
       </div>
 
       <div className="flex flex-col gap-3 border-t pt-4">
-        {entries.length === 0 ? (
-          <p className="text-muted-foreground text-xs">Aucun détail renseigné.</p>
-        ) : (
-          entries.map((entry) => (
-            <div key={entry.key} className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
-                {entry.label}
-              </span>
-              <p className="text-sm break-words whitespace-pre-wrap">{entry.value}</p>
-            </div>
-          ))
+        {counterEditor}
+        {showUnassignedCounter && (
+          <div className="flex flex-col gap-1">
+            <span className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+              Comptoir attribué
+            </span>
+            <p className="text-muted-foreground text-sm">En attente d’attribution</p>
+          </div>
         )}
+        {visibleEntries.length === 0 && !counterEditor && !showUnassignedCounter && (
+          <p className="text-muted-foreground text-xs">Aucun détail renseigné.</p>
+        )}
+        {visibleEntries.map((entry) => (
+          <div key={entry.key} className="flex flex-col gap-1">
+            <span className="text-muted-foreground text-[11px] font-medium tracking-wide uppercase">
+              {entry.label}
+            </span>
+            <p className="text-sm break-words whitespace-pre-wrap">{entry.value}</p>
+          </div>
+        ))}
       </div>
     </div>
   );
