@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { AtlasOverviewCard } from "@/components/dashboard/atlas-overview-card";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
@@ -54,6 +55,7 @@ export function AtlasClassTransfer({
   const [withDiscord, setWithDiscord] = useState(true);
   const [pending, startTransition] = useTransition();
   const current = CHARACTER_CLASSES.find((item) => item.id === assignedClass);
+  const actionLabel = assignedClass ? "Transférer la classe" : "Attribuer une classe";
 
   function submit(resume: boolean, resend = false) {
     if (!sheetId || !canManage) return;
@@ -93,27 +95,17 @@ export function AtlasClassTransfer({
   }
 
   return (
-    <section aria-label="Classe officielle" className="border-border bg-card rounded-xl border">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3.5">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
-            {current ? <current.icon size={20} /> : <Flag size={20} />}
-          </div>
-          <div className="min-w-0">
-            <p className="text-muted-foreground text-xs font-medium">Classe officielle</p>
-            <p className="text-sm font-semibold">
-              {current?.singularLabel ?? (sheetId ? "Non attribuée" : "Aucun personnage actif")}
-            </p>
-            {characterName && (
-              <p className="text-muted-foreground truncate text-xs">{characterName}</p>
-            )}
-          </div>
-        </div>
-        {canManage && sheetId && (
+    <AtlasOverviewCard
+      title="Classe officielle"
+      action={
+        canManage &&
+        sheetId && (
           <Button
             type="button"
-            size="sm"
-            variant="outline"
+            size="icon-sm"
+          variant="outline"
+            title={actionLabel}
+            aria-label={actionLabel}
             disabled={pending}
             onClick={() => {
               setDestination(null);
@@ -122,12 +114,25 @@ export function AtlasClassTransfer({
             }}
           >
             {assignedClass ? <ArrowsLeftRight /> : <Plus />}
-            {assignedClass ? "Transférer la classe" : "Attribuer une classe"}
           </Button>
-        )}
+        )
+      }
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
+          {current ? <current.icon size={20} /> : <Flag size={20} />}
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">
+            {current?.singularLabel ?? (sheetId ? "Non attribuée" : "Aucun personnage actif")}
+          </p>
+          {characterName && (
+            <p className="text-muted-foreground truncate text-xs">{characterName}</p>
+          )}
+        </div>
       </div>
       {operation && (
-        <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5">
+        <div className="border-border flex flex-wrap items-center justify-between gap-2 border-t pt-2">
           <div className="flex items-start gap-2 text-xs" role="status">
             {operation.finishedAt ? (
               <CheckCircle size={16} className="text-primary shrink-0" />
@@ -269,6 +274,6 @@ export function AtlasClassTransfer({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </section>
+    </AtlasOverviewCard>
   );
 }

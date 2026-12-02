@@ -34,7 +34,13 @@ export function AtlasReopenSheetButton({ sheetId, pseudo }: { sheetId: string; p
 
   return (
     <>
-      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-8"
+        onClick={() => setOpen(true)}
+      >
         Rouvrir la fiche
       </Button>
       <AlertDialog open={open} onOpenChange={setOpen}>

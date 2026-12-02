@@ -15,6 +15,7 @@ interface MarkHandledButtonProps {
   playerName?: string;
   variant?: "table" | "header";
   className?: string;
+  compactOnMobile?: boolean;
 }
 
 export function MarkHandledButton({
@@ -23,8 +24,10 @@ export function MarkHandledButton({
   playerName,
   variant = "table",
   className,
+  compactOnMobile = false,
 }: MarkHandledButtonProps) {
   const [isPending, startTransition] = useTransition();
+  const actionLabel = isHandled ? "Marquer à traiter" : "Marquer comme traité";
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -46,8 +49,6 @@ export function MarkHandledButton({
   };
 
   if (variant === "table") {
-    const tooltipText = isHandled ? "Marquer à traiter" : "Marquer comme traité";
-
     return (
       <TooltipProvider delay={200}>
         <Tooltip>
@@ -65,7 +66,7 @@ export function MarkHandledButton({
                     : "text-muted-foreground hover:bg-emerald-500/10 hover:text-emerald-600",
                   className
                 )}
-                aria-label={tooltipText}
+                aria-label={actionLabel}
               >
                 {isPending ? (
                   <ArrowsCounterClockwise className="text-muted-foreground size-4 animate-spin" />
@@ -77,7 +78,7 @@ export function MarkHandledButton({
               </Button>
             }
           />
-          <TooltipContent side="top">{tooltipText}</TooltipContent>
+          <TooltipContent side="top">{actionLabel}</TooltipContent>
         </Tooltip>
       </TooltipProvider>
     );
@@ -85,27 +86,24 @@ export function MarkHandledButton({
 
   return (
     <Button
-      variant={isHandled ? "outline" : "default"}
+      variant="outline"
       size="sm"
       onClick={handleToggle}
       disabled={isPending}
+      aria-label={compactOnMobile ? actionLabel : undefined}
+      title={compactOnMobile ? actionLabel : undefined}
       className={cn(
-        "gap-2 text-xs font-medium",
-        isHandled && "border-border text-muted-foreground hover:text-foreground",
+        "h-8 gap-2 text-xs font-medium",
+        compactOnMobile && "max-lg:size-8 max-lg:p-0",
         className
       )}
     >
       {isHandled ? (
-        <>
-          <ArrowsCounterClockwise className={cn("size-3.5", isPending && "animate-spin")} />
-          <span>Marquer à traiter</span>
-        </>
+        <ArrowsCounterClockwise className={cn("size-3.5", isPending && "animate-spin")} />
       ) : (
-        <>
-          <CheckCircle className={cn("size-3.5", isPending && "animate-spin")} />
-          <span>Marquer comme traité</span>
-        </>
+        <CheckCircle className={cn("size-3.5", isPending && "animate-spin")} />
       )}
+      <span className={compactOnMobile ? "hidden lg:inline" : undefined}>{actionLabel}</span>
     </Button>
   );
 }

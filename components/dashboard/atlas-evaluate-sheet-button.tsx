@@ -6,7 +6,7 @@ export function AtlasEvaluateSheetButton({
   playerId,
   sheetId,
   label = "Évaluer la fiche personnage",
-  variant,
+  variant = "outline",
 }: {
   playerId: string;
   sheetId?: string;
@@ -18,7 +18,12 @@ export function AtlasEvaluateSheetButton({
     : `/staff/atlas/${playerId}/evaluation`;
 
   return (
-    <Button size="sm" variant={variant} render={<Link href={href} prefetch={false} />}>
+    <Button
+      size="sm"
+      variant={variant}
+      className="h-8"
+      render={<Link href={href} prefetch={false} />}
+    >
       {label}
     </Button>
   );

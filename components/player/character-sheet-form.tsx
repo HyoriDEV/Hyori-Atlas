@@ -408,7 +408,7 @@ export function CharacterSheetForm({
             <AlertDialog open={isSubmitDialogOpen} onOpenChange={setIsSubmitDialogOpen}>
               <AlertDialogTrigger
                 render={
-                  <Button type="button" disabled={isPending || !isValid}>
+                  <Button type="button" variant="outline" disabled={isPending || !isValid}>
                     Soumettre la fiche
                   </Button>
                 }

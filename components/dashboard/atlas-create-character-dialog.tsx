@@ -45,9 +45,13 @@ export function AtlasCreateCharacterDialog({
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger
         render={
-          <Button size="sm" variant="outline" className="gap-1.5 text-xs font-medium shadow-xs">
-            <Plus className="size-3.5" />
-            <span>Nouveau personnage</span>
+          <Button
+            size="icon-sm"
+            variant="outline"
+            title="Nouveau personnage"
+            aria-label="Nouveau personnage"
+          >
+            <Plus />
           </Button>
         }
       />

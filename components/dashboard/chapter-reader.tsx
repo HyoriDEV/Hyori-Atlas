@@ -87,10 +87,12 @@ export function ChapterReader({
   chapters,
   className,
   footer,
+  compactOnMobile = false,
 }: {
   chapters: ChapterItem[];
   className?: string;
   footer?: ReactNode;
+  compactOnMobile?: boolean;
 }) {
   const [fontFamily, setFontFamily] = useWritingPreference<"serif" | "sans">(
     FONT_FAMILY_STORAGE_KEY,
@@ -150,8 +152,18 @@ export function ChapterReader({
         className
       )}
     >
-      <div className="bg-card/90 border-border/80 sticky top-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-5 py-2.5 backdrop-blur-md">
-        <div className="text-muted-foreground flex items-center gap-2.5 text-xs sm:text-sm">
+      <div
+        className={cn(
+          "bg-card/90 border-border/80 sticky top-0 z-10 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-5 py-2.5 backdrop-blur-md",
+          compactOnMobile && "max-lg:px-3"
+        )}
+      >
+        <div
+          className={cn(
+            "text-muted-foreground flex items-center gap-2.5 text-xs sm:text-sm",
+            compactOnMobile && "max-lg:hidden"
+          )}
+        >
           <span className="text-foreground/90 font-semibold">
             {totalStats.chaptersCount} chapitre{totalStats.chaptersCount > 1 ? "s" : ""}
           </span>
@@ -164,8 +176,13 @@ export function ChapterReader({
           <span>~{totalStats.readingTime} min de lecture</span>
         </div>
 
-        <div className="flex items-center gap-2">
-          {chapters.length > 1 && <ChapterSelect chapters={chapters} />}
+        <div className={cn("flex items-center gap-2", compactOnMobile && "max-lg:w-full")}>
+          {(chapters.length > 1 || compactOnMobile) && (
+            <ChapterSelect
+              chapters={chapters}
+              className={compactOnMobile ? "max-lg:mr-auto" : undefined}
+            />
+          )}
           <DropdownMenu>
             <Tooltip>
               <TooltipTrigger
@@ -174,10 +191,10 @@ export function ChapterReader({
                     render={
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="icon-xs"
                         aria-label="Préférences typographiques"
-                        className="text-muted-foreground hover:text-foreground size-8 p-1"
+                        className="size-8 p-1"
                       />
                     }
                   >
@@ -231,11 +248,11 @@ export function ChapterReader({
               render={
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   size="icon-xs"
                   onClick={handleThemeToggle}
                   aria-label={theme === "dark" ? "Mode clair" : "Mode sombre"}
-                  className="text-muted-foreground hover:text-foreground size-8 p-1"
+                  className="size-8 p-1"
                 />
               }
             >
