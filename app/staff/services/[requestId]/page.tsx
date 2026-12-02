@@ -14,41 +14,10 @@ import { ServiceRequestDetails } from "@/components/services/service-request-det
 import { ServiceRequestDetailView } from "@/components/services/service-request-detail-view";
 import { ServiceStatusActions } from "@/components/staff/services/service-status-actions";
 import { MaterialCounterEditor } from "@/components/staff/services/material-counter-editor";
-import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
-import { getStaffPlayerPreview, staffPlayerPreviewSheets } from "@/lib/staff-player-preview";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { SkinHead } from "@/components/ui/skin-head";
-
-function RequestPerson({
-  minecraftUsername,
-  discordDisplayName,
-  discordAvatarUrl,
-}: {
-  minecraftUsername: string | null;
-  discordDisplayName: string;
-  discordAvatarUrl: string | null;
-}) {
-  const name = minecraftUsername || discordDisplayName;
-
-  return (
-    <span className="flex max-w-full items-start gap-1.5">
-      <span className="min-w-0 wrap-anywhere">{name}</span>
-      {minecraftUsername ? (
-        <SkinHead
-          aria-hidden="true"
-          size="sm"
-          username={minecraftUsername}
-          className="data-[size=sm]:size-4"
-        />
-      ) : (
-        <Avatar aria-hidden="true" size="sm" className="data-[size=sm]:size-4">
-          <AvatarImage src={discordAvatarUrl ?? undefined} alt="" />
-          <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
-        </Avatar>
-      )}
-    </span>
-  );
-}
+import {
+  ServicePersonLink,
+  servicePersonSelect,
+} from "@/components/staff/services/service-person-link";
 
 export async function generateMetadata({
   params,
@@ -81,18 +50,8 @@ export default async function ServiceRequestStaffDetailPage({
   const request = await prisma.serviceRequest.findUnique({
     where: { id: requestId },
     include: {
-      player: {
-        select: {
-          minecraftUsername: true,
-          discordDisplayName: true,
-          discordAvatarUrl: true,
-          registrationStatus: true,
-          characterSheets: staffPlayerPreviewSheets,
-        },
-      },
-      handledBy: {
-        select: { minecraftUsername: true, discordDisplayName: true, discordAvatarUrl: true },
-      },
+      player: { select: servicePersonSelect },
+      handledBy: { select: { id: true, ...servicePersonSelect } },
       conversation: {
         include: {
           messages: {
@@ -147,15 +106,21 @@ export default async function ServiceRequestStaffDetailPage({
           closedAt={request.closedAt}
           viewer="staff"
           player={
-            <PlayerPreviewLink
+            <ServicePersonLink
               href={`/staff/atlas/${request.playerId}`}
-              preview={getStaffPlayerPreview(request.player)}
-              className="block max-w-full hover:underline"
-            >
-              <RequestPerson {...request.player} />
-            </PlayerPreviewLink>
+              person={request.player}
+              compact
+            />
           }
-          handledBy={request.handledBy ? <RequestPerson {...request.handledBy} /> : null}
+          handledBy={
+            request.handledBy ? (
+              <ServicePersonLink
+                href={`/staff/atlas/${request.handledBy.id}`}
+                person={request.handledBy}
+                compact
+              />
+            ) : null
+          }
           counterEditor={
             request.type === ServiceType.MATERIAL_ORDER && !isClosed ? (
               <MaterialCounterEditor

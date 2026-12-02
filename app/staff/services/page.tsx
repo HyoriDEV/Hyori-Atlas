@@ -17,8 +17,7 @@ import {
   serviceRequestSearchWhere,
 } from "@/lib/service-request-access";
 import {
-  closedServiceStatuses,
-  openServiceStatuses,
+  isServiceRequestClosed,
   serviceStatusBadgeVariant,
   serviceStatusLabels,
   serviceTypeShortLabels,
@@ -28,13 +27,12 @@ import {
   CharacterStatus,
   MessageAuthorType,
   RegistrationStatus,
+  ServiceRequestStatus,
   ServiceType,
 } from "@/lib/generated/prisma/enums";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { SkinHead } from "@/components/ui/skin-head";
 import {
   Table,
   TableBody,
@@ -49,8 +47,10 @@ import { TableSearchFilters } from "@/components/dashboard/ticket-filters";
 import { NewServiceRequestDialog } from "@/components/services/new-service-request-dialog";
 import { TicketTableRow } from "@/components/dashboard/ticket-table-row";
 import { UnreadDot } from "@/components/ui/unread-dot";
-import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
-import { getStaffPlayerPreview, staffPlayerPreviewSheets } from "@/lib/staff-player-preview";
+import {
+  ServicePersonLink,
+  servicePersonSelect,
+} from "@/components/staff/services/service-person-link";
 
 export const metadata: Metadata = {
   title: "Services",
@@ -59,9 +59,8 @@ export const metadata: Metadata = {
 const DEFAULT_PAGE_SIZE = 10;
 const LAST_MESSAGE_PREVIEW_LENGTH = 90;
 
-const SERVICE_VIEWS = ["open", "closed"] as const;
-type ServiceView = (typeof SERVICE_VIEWS)[number];
-const DEFAULT_SERVICE_VIEW: ServiceView = "open";
+const SERVICE_STATUSES = Object.values(ServiceRequestStatus);
+const DEFAULT_STATUS_FILTER = "all";
 
 const SERVICE_TYPE_TABS = [
   { value: ServiceType.CUSTOM_TRAME, label: "Trames" },
@@ -73,8 +72,8 @@ const SERVICE_TYPE_TABS = [
 const SERVICE_TYPE_FILTERS = ["all", ...SERVICE_TYPE_TABS.map(({ value }) => value)] as const;
 type ServiceTypeFilter = "all" | ServiceType;
 
-function isServiceView(value: unknown): value is ServiceView {
-  return typeof value === "string" && (SERVICE_VIEWS as readonly string[]).includes(value);
+function isServiceStatus(value: unknown): value is ServiceRequestStatus {
+  return SERVICE_STATUSES.some((status) => status === value);
 }
 
 function isServiceTypeFilter(value: unknown): value is ServiceTypeFilter {
@@ -84,7 +83,7 @@ function isServiceTypeFilter(value: unknown): value is ServiceTypeFilter {
 type PageProps = {
   searchParams: Promise<{
     q?: string;
-    tab?: string;
+    status?: string;
     type?: string;
     page?: string;
     pageSize?: string;
@@ -98,8 +97,9 @@ export default async function ServicesStaffListPage(props: PageProps) {
   const cookieStore = await cookies();
   const rawSavedPrefs = getServerPagePrefs(cookieStore, "/staff/services");
   const savedPrefs = { ...rawSavedPrefs };
-  if (savedPrefs.tab && !isServiceView(savedPrefs.tab)) {
-    delete savedPrefs.tab;
+  delete savedPrefs.tab;
+  if (savedPrefs.status && !isServiceStatus(savedPrefs.status)) {
+    delete savedPrefs.status;
   }
   if (savedPrefs.type && !isServiceTypeFilter(savedPrefs.type)) {
     delete savedPrefs.type;
@@ -112,18 +112,24 @@ export default async function ServicesStaffListPage(props: PageProps) {
   const query = typeof searchParams.q === "string" ? searchParams.q.trim() : "";
   const page = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
   const pageSize = resolvePageSize(searchParams.pageSize, savedPrefs.pageSize, DEFAULT_PAGE_SIZE);
-  const view: ServiceView = isServiceView(searchParams.tab)
-    ? searchParams.tab
-    : DEFAULT_SERVICE_VIEW;
+  const statusFilter = isServiceStatus(searchParams.status)
+    ? searchParams.status
+    : DEFAULT_STATUS_FILTER;
   const typeFilter: ServiceTypeFilter = isServiceTypeFilter(searchParams.type)
     ? searchParams.type
     : "all";
 
   const typeWhere: Prisma.ServiceRequestWhereInput =
     typeFilter === "all" ? {} : { type: typeFilter };
-  const viewWhere = (target: ServiceView): Prisma.ServiceRequestWhereInput => ({
-    status: { in: target === "open" ? openServiceStatuses : closedServiceStatuses },
-  });
+  const statusWhere: Prisma.ServiceRequestWhereInput =
+    statusFilter === DEFAULT_STATUS_FILTER ? {} : { status: statusFilter };
+  const orderBy: Prisma.ServiceRequestOrderByWithRelationInput[] = [
+    { lastMessageAt: "desc" },
+    { id: "desc" },
+  ];
+  if (statusFilter !== DEFAULT_STATUS_FILTER && isServiceRequestClosed(statusFilter)) {
+    orderBy.unshift({ closedAt: { sort: "desc", nulls: "last" } });
+  }
 
   const searchWhere = serviceRequestSearchWhere(query);
   const [statusCounts, typeCounts, requests, unreadRequests, enabledTypes, availablePlayers] =
@@ -135,24 +141,14 @@ export default async function ServicesStaffListPage(props: PageProps) {
       }),
       prisma.serviceRequest.groupBy({
         by: ["type"],
-        where: { AND: [searchWhere, viewWhere(view)] },
+        where: { AND: [searchWhere, statusWhere] },
         _count: { _all: true },
       }),
       prisma.serviceRequest.findMany({
-        where: { AND: [searchWhere, typeWhere, viewWhere(view)] },
+        where: { AND: [searchWhere, typeWhere, statusWhere] },
         include: {
-          player: {
-            select: {
-              minecraftUsername: true,
-              discordDisplayName: true,
-              discordAvatarUrl: true,
-              registrationStatus: true,
-              characterSheets: staffPlayerPreviewSheets,
-            },
-          },
-          handledBy: {
-            select: { minecraftUsername: true, discordDisplayName: true },
-          },
+          player: { select: servicePersonSelect },
+          handledBy: { select: { id: true, ...servicePersonSelect } },
           conversation: {
             select: {
               messages: {
@@ -169,10 +165,7 @@ export default async function ServicesStaffListPage(props: PageProps) {
             },
           },
         },
-        orderBy:
-          view === "open"
-            ? [{ status: "asc" }, { lastMessageAt: "desc" }]
-            : [{ closedAt: { sort: "desc", nulls: "last" } }, { lastMessageAt: "desc" }],
+        orderBy,
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
@@ -200,19 +193,15 @@ export default async function ServicesStaffListPage(props: PageProps) {
 
   const unreadIds = new Set(unreadRequests.map(({ id }) => id));
   const countByStatus = new Map(statusCounts.map(({ status, _count }) => [status, _count._all]));
-  const openCount = openServiceStatuses.reduce(
-    (sum, status) => sum + (countByStatus.get(status) ?? 0),
-    0
-  );
-  const closedCount = closedServiceStatuses.reduce(
-    (sum, status) => sum + (countByStatus.get(status) ?? 0),
-    0
-  );
+  const allStatusesCount = statusCounts.reduce((sum, { _count }) => sum + _count._all, 0);
 
   const countByType = new Map(typeCounts.map((entry) => [entry.type, entry._count._all]));
-  const totalForView = typeCounts.reduce((sum, entry) => sum + entry._count._all, 0);
+  const totalForStatus = typeCounts.reduce((sum, entry) => sum + entry._count._all, 0);
 
-  const totalCount = view === "open" ? openCount : closedCount;
+  const totalCount =
+    statusFilter === DEFAULT_STATUS_FILTER
+      ? allStatusesCount
+      : (countByStatus.get(statusFilter) ?? 0);
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
   const columnCount = 5;
 
@@ -225,13 +214,16 @@ export default async function ServicesStaffListPage(props: PageProps) {
             query={query}
             filters={[
               {
-                param: "tab",
+                param: "status",
                 label: "Statut de la demande",
-                value: view,
-                defaultValue: DEFAULT_SERVICE_VIEW,
+                value: statusFilter,
+                defaultValue: DEFAULT_STATUS_FILTER,
                 items: [
-                  { value: "open", label: `À traiter (${openCount})` },
-                  { value: "closed", label: `Closes (${closedCount})` },
+                  { value: DEFAULT_STATUS_FILTER, label: `Toutes (${allStatusesCount})` },
+                  ...SERVICE_STATUSES.map((status) => ({
+                    value: status,
+                    label: `${serviceStatusLabels[status]} (${countByStatus.get(status) ?? 0})`,
+                  })),
                 ],
               },
             ]}
@@ -249,7 +241,7 @@ export default async function ServicesStaffListPage(props: PageProps) {
         activeView={typeFilter}
         defaultView="all"
         tabs={[
-          { value: "all", label: "Tous", count: totalForView },
+          { value: "all", label: "Tous", count: totalForStatus },
           ...SERVICE_TYPE_TABS.map(({ value, label }) => ({
             value,
             label,
@@ -265,8 +257,8 @@ export default async function ServicesStaffListPage(props: PageProps) {
               <TableHead className="pl-6">Demande</TableHead>
               <TableHead>Catégorie</TableHead>
               <TableHead>Joueur</TableHead>
-              <TableHead>Statut</TableHead>
               <TableHead className="hidden md:table-cell">Suivie par</TableHead>
+              <TableHead>Statut</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -282,12 +274,7 @@ export default async function ServicesStaffListPage(props: PageProps) {
             ) : (
               requests.map((request) => {
                 const isUnread = unreadIds.has(request.id);
-                const playerName =
-                  request.player.minecraftUsername ?? request.player.discordDisplayName;
                 const href = `/staff/services/${request.id}`;
-                const handledByName = request.handledBy
-                  ? (request.handledBy.minecraftUsername ?? request.handledBy.discordDisplayName)
-                  : null;
                 const lastMessage = request.conversation.messages[0];
                 const lastMessageAuthor = lastMessage
                   ? lastMessage.authorId === staffUser.id
@@ -333,30 +320,17 @@ export default async function ServicesStaffListPage(props: PageProps) {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="inline-flex items-center gap-2">
-                        {request.player.minecraftUsername ? (
-                          <SkinHead
-                            size="sm"
-                            username={request.player.minecraftUsername}
-                            className="shrink-0"
-                          />
-                        ) : (
-                          <Avatar size="sm" className="shrink-0">
-                            <AvatarImage
-                              src={request.player.discordAvatarUrl ?? undefined}
-                              alt={playerName}
-                            />
-                            <AvatarFallback>{playerName.charAt(0).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                        )}
-                        <PlayerPreviewLink
-                          href={href}
-                          preview={getStaffPlayerPreview(request.player)}
-                          className="font-medium"
-                        >
-                          {playerName}
-                        </PlayerPreviewLink>
-                      </div>
+                      <ServicePersonLink href={href} person={request.player} />
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      {request.handledBy ? (
+                        <ServicePersonLink
+                          href={`/staff/atlas/${request.handledBy.id}`}
+                          person={request.handledBy}
+                        />
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -365,9 +339,6 @@ export default async function ServicesStaffListPage(props: PageProps) {
                       >
                         {serviceStatusLabels[request.status]}
                       </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground hidden whitespace-nowrap md:table-cell">
-                      {handledByName ?? "—"}
                     </TableCell>
                   </TicketTableRow>
                 );
