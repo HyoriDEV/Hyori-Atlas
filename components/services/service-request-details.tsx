@@ -142,7 +142,7 @@ export function ServiceRequestDetails({
               {contextEntries.map(({ key, label, value }) => (
                 <div
                   key={key}
-                  className="grid gap-1 py-3 @sm/service-fields:grid-cols-[8rem_minmax(0,1fr)] @sm/service-fields:gap-4"
+                  className="grid items-baseline gap-1 py-3 @sm/service-fields:grid-cols-[8rem_minmax(0,1fr)] @sm/service-fields:gap-4"
                 >
                   <dt className={fieldLabelClass}>{label}</dt>
                   <dd className="text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap">
@@ -176,7 +176,7 @@ export function ServiceRequestDetails({
           {tracking.map(({ label, value }) => (
             <div key={label} className="min-w-0">
               <dt className="font-chapter-sans text-[11px] leading-snug">{label}</dt>
-              <dd className="mt-0.5 text-xs leading-snug wrap-anywhere whitespace-pre-wrap">
+              <dd className="mt-0.5 text-xs leading-4 wrap-anywhere whitespace-pre-wrap">
                 {value}
               </dd>
             </div>

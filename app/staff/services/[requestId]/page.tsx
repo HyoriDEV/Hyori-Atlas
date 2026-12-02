@@ -31,7 +31,8 @@ function RequestPerson({
   const name = minecraftUsername || discordDisplayName;
 
   return (
-    <span className="inline-flex max-w-full items-center gap-1.5 align-middle">
+    <span className="flex max-w-full items-start gap-1.5">
+      <span className="min-w-0 wrap-anywhere">{name}</span>
       {minecraftUsername ? (
         <SkinHead
           aria-hidden="true"
@@ -45,7 +46,6 @@ function RequestPerson({
           <AvatarFallback>{name.charAt(0).toUpperCase()}</AvatarFallback>
         </Avatar>
       )}
-      <span className="min-w-0 wrap-anywhere">{name}</span>
     </span>
   );
 }
@@ -150,7 +150,7 @@ export default async function ServiceRequestStaffDetailPage({
             <PlayerPreviewLink
               href={`/staff/atlas/${request.playerId}`}
               preview={getStaffPlayerPreview(request.player)}
-              className="hover:underline"
+              className="block max-w-full hover:underline"
             >
               <RequestPerson {...request.player} />
             </PlayerPreviewLink>
@@ -175,6 +175,7 @@ export default async function ServiceRequestStaffDetailPage({
         )}
         viewerId={staffUser.id}
         viewerIsStaff
+        showPlayerPreviews
         unreadSince={previousReadAt?.toISOString() ?? null}
         sendAction={async (cId, body, imageUrl) => {
           "use server";

@@ -23,7 +23,6 @@ import {
   serviceStatusLabels,
   serviceTypeShortLabels,
 } from "@/lib/service-requests";
-import { formatDate } from "@/lib/date";
 import { cn, truncate } from "@/lib/utils";
 import {
   CharacterStatus,
@@ -264,10 +263,10 @@ export default async function ServicesStaffListPage(props: PageProps) {
           <TableHeader>
             <TableRow>
               <TableHead className="pl-6">Demande</TableHead>
+              <TableHead>Catégorie</TableHead>
               <TableHead>Joueur</TableHead>
               <TableHead>Statut</TableHead>
               <TableHead className="hidden md:table-cell">Suivie par</TableHead>
-              <TableHead className="hidden xl:table-cell">Dernière activité</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -310,28 +309,28 @@ export default async function ServicesStaffListPage(props: PageProps) {
                     <TableCell className="relative max-w-md pl-6">
                       {isUnread && <UnreadDot placement="table" title="Non lu" />}
                       <div className="flex max-w-[55vw] min-w-0 flex-col gap-0.5 sm:max-w-md">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <span
-                            className={cn("truncate", isUnread ? "font-semibold" : "font-medium")}
-                            title={request.title}
-                          >
-                            {request.title}
-                          </span>
-                          <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-[10px]">
-                            {serviceTypeShortLabels[request.type]}
-                          </Badge>
-                        </div>
-                        {lastMessage && (
-                          <span
-                            className={cn(
-                              "truncate text-xs",
-                              isUnread ? "text-foreground/80" : "text-muted-foreground"
-                            )}
-                          >
-                            {lastMessageAuthor} : {lastMessageText}
-                          </span>
-                        )}
+                        <span
+                          className={cn("truncate", isUnread ? "font-semibold" : "font-medium")}
+                          title={request.title}
+                        >
+                          {request.title}
+                        </span>
+                        <span
+                          className={cn(
+                            "truncate text-xs",
+                            isUnread && lastMessage ? "text-foreground/80" : "text-muted-foreground"
+                          )}
+                        >
+                          {lastMessage
+                            ? `${lastMessageAuthor} : ${lastMessageText}`
+                            : "Aucun message envoyé"}
+                        </span>
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-xs">
+                        {serviceTypeShortLabels[request.type]}
+                      </Badge>
                     </TableCell>
                     <TableCell>
                       <div className="inline-flex items-center gap-2">
@@ -369,9 +368,6 @@ export default async function ServicesStaffListPage(props: PageProps) {
                     </TableCell>
                     <TableCell className="text-muted-foreground hidden whitespace-nowrap md:table-cell">
                       {handledByName ?? "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground hidden whitespace-nowrap xl:table-cell">
-                      {formatDate(request.lastMessageAt, { style: "compact" })}
                     </TableCell>
                   </TicketTableRow>
                 );
