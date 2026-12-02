@@ -60,6 +60,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+function hasCoarsePrimaryPointer() {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
 interface MessageGroup {
   id: string;
   authorId: string | null;
@@ -779,7 +783,12 @@ export function ConversationChat({
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (
+      event.key === "Enter" &&
+      !event.shiftKey &&
+      !event.nativeEvent.isComposing &&
+      !hasCoarsePrimaryPointer()
+    ) {
       event.preventDefault();
       handleSubmit();
     }
@@ -1188,7 +1197,11 @@ export function ConversationChat({
                                   onChange={(e) => setEditBody(e.target.value)}
                                   onKeyDown={(e) => {
                                     if (e.key === "Escape") handleCancelEdit();
-                                    if (e.key === "Enter" && !e.shiftKey) {
+                                    if (
+                                      e.key === "Enter" &&
+                                      !e.shiftKey &&
+                                      !hasCoarsePrimaryPointer()
+                                    ) {
                                       e.preventDefault();
                                       handleSaveEdit(message.id);
                                     }
@@ -1206,7 +1219,7 @@ export function ConversationChat({
                                 />
                               </div>
                               <div className="border-border/40 bg-muted/15 flex items-center justify-between gap-2 border-t px-3 py-2">
-                                <span className="text-muted-foreground/60 text-[11px]">
+                                <span className="text-muted-foreground/60 text-[11px] pointer-coarse:invisible">
                                   Échap pour annuler · Entrée pour enregistrer
                                 </span>
                                 <div className="flex items-center gap-1.5">
@@ -1734,7 +1747,7 @@ export function ConversationChat({
             </div>
 
             <div className="flex items-center gap-3">
-              <span className="text-muted-foreground/50 hidden text-[11px] select-none sm:inline-block">
+              <span className="text-muted-foreground/50 hidden text-[11px] select-none sm:inline-block pointer-coarse:hidden">
                 <kbd className="font-sans">Entrée</kbd> pour envoyer ·{" "}
                 <kbd className="font-sans">Maj + Entrée</kbd> pour saut de ligne
               </span>
