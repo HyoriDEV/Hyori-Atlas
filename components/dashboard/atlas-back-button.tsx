@@ -29,7 +29,7 @@ export function AtlasBackButton({
 
   return (
     <Button
-      render={<Link href={href} aria-label="Retour" onClick={handleClick} />}
+      render={<Link href={href} title="Retour" aria-label="Retour" onClick={handleClick} />}
       variant="outline"
       size="icon"
       className={className}

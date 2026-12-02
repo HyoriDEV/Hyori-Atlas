@@ -55,6 +55,7 @@ import {
 } from "@/components/character-sheet/use-comment-target-scroll";
 import { CharacterSheetFeedbackSidebar } from "@/components/player/character-sheet-feedback-sidebar";
 import { CharacterSkinPreview } from "@/components/player/character-skin-preview";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -392,6 +393,7 @@ export function CharacterSheetForm({
               Classe attribuée : {assignedClassDef.singularLabel}
             </Badge>
           )}
+          {sheetId && <MarkdownExportLink kind="fiche-rp" id={sheetId} />}
         </div>
 
         {editable && (

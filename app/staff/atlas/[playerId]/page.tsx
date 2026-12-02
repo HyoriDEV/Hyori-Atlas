@@ -65,7 +65,6 @@ import { AtlasCharacterSheetSummary } from "@/components/dashboard/atlas-charact
 import { AtlasClassTransfer } from "@/components/dashboard/atlas-class-transfer";
 import { AtlasCharacterTabs } from "@/components/dashboard/atlas-character-tabs";
 import { AtlasCreateCharacterDialog } from "@/components/dashboard/atlas-create-character-dialog";
-import { AtlasPlayerGroupCard } from "@/components/dashboard/atlas-player-group-card";
 import { AtlasStaffNotes } from "@/components/dashboard/atlas-staff-notes";
 import { AtlasSanctionCard } from "@/components/dashboard/atlas-sanction-card";
 import {
@@ -103,36 +102,11 @@ export default async function AtlasPlayerPage({
   const item = staffNavItems.find((i) => i.href === "/staff/atlas")!;
   const staffUser = await requireRole(item.roles);
 
-  const [player, allGroups, sanctions, activeBan, sessionStats, rpTrackingConv, chapterCount, retentionStatus] =
+  const [player, sanctions, activeBan, sessionStats, rpTrackingConv, chapterCount, retentionStatus] =
     await Promise.all([
       prisma.user.findUnique({
         where: { id: playerId },
         include: {
-          rpGroup: {
-            include: {
-              members: {
-                select: {
-                  id: true,
-                  discordDisplayName: true,
-                  minecraftUsername: true,
-                  discordAvatarUrl: true,
-                  registrationStatus: true,
-                  characterSheets: {
-                    where: { status: CharacterStatus.ACTIVE },
-                    take: 1,
-                    select: {
-                      name: true,
-                      reviewStatus: true,
-                      assignedClass: true,
-                      primaryClassId: true,
-                      secondaryClassId: true,
-                    },
-                  },
-                },
-                orderBy: { createdAt: "asc" },
-              },
-            },
-          },
           characterSheets: {
             orderBy: { createdAt: "desc" },
             include: {
@@ -169,14 +143,6 @@ export default async function AtlasPlayerPage({
           tickets: { where: ticketAccessWhere(staffUser), orderBy: { createdAt: "desc" } },
           staffNotes: { orderBy: { createdAt: "desc" }, include: { author: true } },
         },
-      }),
-      prisma.rpGroup.findMany({
-        select: {
-          id: true,
-          name: true,
-          _count: { select: { members: true } },
-        },
-        orderBy: { name: "asc" },
       }),
       listSanctions(playerId),
       getActiveBan(playerId),
@@ -544,22 +510,6 @@ export default async function AtlasPlayerPage({
               </Card>
             )}
 
-            <AtlasPlayerGroupCard
-              playerId={player.id}
-              playerPseudo={playerName}
-              group={player.rpGroup}
-              declaredGroupMembers={sheet?.additionalComments ?? null}
-              allGroups={allGroups.map((g) => ({
-                id: g.id,
-                name: g.name,
-                memberCount: g._count.members,
-              }))}
-              canManageGroups={canManageCharacters}
-            />
-          </div>
-
-          {(player.registrationStatus === RegistrationStatus.WHITELISTED ||
-            activeSheet?.assignedClass) && (
             <AtlasClassTransfer
               playerId={player.id}
               sheetId={activeSheet?.id}
@@ -568,7 +518,7 @@ export default async function AtlasPlayerPage({
               canManage={canRevokeWhitelist}
               operation={canRevokeWhitelist ? currentTransfer : undefined}
             />
-          )}
+          </div>
 
           <AtlasCharacterSheetSummary
             sheet={sheet}
@@ -587,6 +537,7 @@ export default async function AtlasPlayerPage({
             playerId={player.id}
             notes={player.staffNotes}
             currentUserId={staffUser.id}
+            isAdmin={isAdmin}
           />
         </div>
 

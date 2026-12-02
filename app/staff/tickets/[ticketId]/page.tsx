@@ -21,6 +21,7 @@ import { TicketStatusActions } from "@/components/dashboard/ticket-status-action
 import { TicketMembersManager } from "@/components/dashboard/ticket-members-manager";
 import { TicketMembersSheet } from "@/components/dashboard/ticket-members-sheet";
 import { TicketActionsMenu } from "@/components/staff/tickets/ticket-actions-menu";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 import { TicketCategoryBadgeEditor } from "@/components/staff/tickets/ticket-category-badge-editor";
 import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
 import { getStaffPlayerPreview, staffPlayerPreviewSheets } from "@/lib/staff-player-preview";
@@ -239,7 +240,8 @@ export default async function TicketStaffDetailPage({
         </div>
 
         {/* Actions : une ligne sous les informations sur mobile, à droite sur grand écran */}
-        <div className="flex shrink-0 items-center gap-2 pl-11 sm:pl-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 pl-11 sm:pl-0">
+          <MarkdownExportLink kind="ticket" id={ticket.id} staff />
           <TicketMembersSheet
             ticketId={ticket.id}
             members={membersData}

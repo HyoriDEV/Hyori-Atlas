@@ -33,10 +33,12 @@ export function AtlasStaffNotes({
   playerId,
   notes,
   currentUserId,
+  isAdmin,
 }: {
   playerId: string;
   notes: AtlasStaffNoteData[];
   currentUserId: string;
+  isAdmin: boolean;
 }) {
   const [body, setBody] = useState("");
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -109,6 +111,7 @@ export function AtlasStaffNotes({
             ) : (
               notes.map((note) => {
                 const isAuthor = note.authorId === currentUserId;
+                const canDelete = isAuthor || isAdmin;
                 const isEditing = editingNoteId === note.id;
 
                 return (
@@ -132,18 +135,20 @@ export function AtlasStaffNotes({
                       <span>
                         {formatDate(note.createdAt, { style: "prefix-long", withTime: true })}
                       </span>
-                      {isAuthor && !isEditing && (
+                      {canDelete && !isEditing && (
                         <div className="ml-1 flex items-center gap-0.5">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            title="Modifier la note"
-                            aria-label="Modifier la note"
-                            onClick={() => handleStartEdit(note)}
-                          >
-                            <PencilSimple className="size-3.5" />
-                          </Button>
+                          {isAuthor && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              title="Modifier la note"
+                              aria-label="Modifier la note"
+                              onClick={() => handleStartEdit(note)}
+                            >
+                              <PencilSimple className="size-3.5" />
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             variant="ghost"

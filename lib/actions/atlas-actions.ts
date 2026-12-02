@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { staffNavItems } from "@/lib/navigation";
 
-import { RegistrationStatus } from "@/lib/generated/prisma/enums";
+import { RegistrationStatus, Role } from "@/lib/generated/prisma/enums";
 
 const STAFF_NOTE_MAX_LENGTH = 1000;
 
@@ -82,7 +82,7 @@ export async function deleteStaffNote(noteId: string) {
     throw new Error("Note introuvable.");
   }
 
-  if (note.authorId !== staffUser.id) {
+  if (note.authorId !== staffUser.id && staffUser.role !== Role.ADMIN) {
     throw new Error("Tu ne peux supprimer que tes propres notes.");
   }
 

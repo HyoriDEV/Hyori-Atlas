@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConversationChat } from "@/components/conversations/conversation-chat";
 import { sendStaffConversationMessage } from "@/lib/actions/rp-tracking-actions";
 import { MarkHandledButton } from "@/components/staff/rp-tracking/mark-handled-button";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 import { EditGroupDialog } from "@/components/staff/rp-tracking/edit-group-dialog";
 import { GroupMembersManager } from "@/components/staff/rp-tracking/group-members-manager";
 import { GroupMembersSheet } from "@/components/staff/rp-tracking/group-members-sheet";
@@ -67,7 +68,8 @@ export function GroupWorkspace({
         </div>
 
         {/* Actions : une ligne sous les informations sur mobile, à droite sur grand écran */}
-        <div className="flex items-center gap-2 pl-11 shrink-0 sm:pl-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 pl-11 sm:pl-0">
+          <MarkdownExportLink kind="suivi-groupe" id={group.id} staff />
           <GroupMembersSheet
             groupId={group.id}
             members={group.members}

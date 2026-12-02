@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import DOMPurify from "isomorphic-dompurify";
 import { TextAa, Sun, Moon, BookOpen } from "@phosphor-icons/react";
 
@@ -86,9 +86,11 @@ export interface ChapterItem {
 export function ChapterReader({
   chapters,
   className,
+  footer,
 }: {
   chapters: ChapterItem[];
   className?: string;
+  footer?: ReactNode;
 }) {
   const [fontFamily, setFontFamily] = useWritingPreference<"serif" | "sans">(
     FONT_FAMILY_STORAGE_KEY,
@@ -250,6 +252,7 @@ export function ChapterReader({
         onClick={handleContentClick}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto px-4 pt-10 pb-16 sm:px-8 lg:px-12",
+          footer && "max-sm:pt-6 max-sm:pb-10",
           fontSize === "small" && "chapter-size-small",
           fontSize === "normal" && "chapter-size-normal",
           fontSize === "large" && "chapter-size-large"
@@ -307,6 +310,7 @@ export function ChapterReader({
           ))}
         </div>
       </div>
+      {footer}
     </div>
   );
 }
