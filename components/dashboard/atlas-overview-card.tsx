@@ -14,7 +14,7 @@ export function AtlasOverviewCard({
   return (
     <Card role="region" aria-label={title} size="sm" className="min-w-0 gap-2.5 px-4 py-3">
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+        <h2 className="text-muted-foreground font-sans text-xs font-semibold tracking-wide uppercase">
           {title}
         </h2>
         {action}
