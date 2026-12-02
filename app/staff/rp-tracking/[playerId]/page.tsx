@@ -10,7 +10,7 @@ import {
   RegistrationStatus,
   SanctionType,
 } from "@/lib/generated/prisma/enums";
-import { characterSheetReviewerRoles, rpTrackingStaffRoles } from "@/lib/navigation";
+import { rpTrackingStaffRoles } from "@/lib/navigation";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { markConversationAsRead } from "@/lib/actions/conversation-actions";
 import { RpTrackingWorkspace } from "@/components/staff/rp-tracking/rp-tracking-workspace";
@@ -172,20 +172,17 @@ export default async function RpTrackingStaffDetailPage(props: {
     lastPlayerTime > 0 && lastStaffTime < lastPlayerTime && lastHandledTime < lastPlayerTime
   );
 
-  const isHandledWithoutReply =
-    !isPending && lastHandledTime > 0 && (lastStaffTime === 0 || lastHandledTime > lastStaffTime);
-
   const lastHandledByName =
     conversation.lastHandledBy?.minecraftUsername ??
     conversation.lastHandledBy?.discordDisplayName ??
     null;
 
-  const canReviewSheet = characterSheetReviewerRoles.includes(staffUser.role);
-
   return (
     <RpTrackingWorkspace
       conversationId={conversation.id}
-      initialMessages={messages.reverse().map((m) => serializeConversationMessage(m, true, staffUser.id))}
+      initialMessages={messages
+        .reverse()
+        .map((m) => serializeConversationMessage(m, true, staffUser.id))}
       viewerId={staffUser.id}
       player={{
         id: player.id,
@@ -198,8 +195,6 @@ export default async function RpTrackingStaffDetailPage(props: {
       playerPreview={getStaffPlayerPreview(player)}
       handledState={{
         isPending,
-        isHandledWithoutReply,
-        lastHandledAt: conversation.lastHandledAt ? conversation.lastHandledAt.toISOString() : null,
         lastHandledByName,
       }}
       characters={player.characterSheets.map((c) => ({
@@ -211,7 +206,6 @@ export default async function RpTrackingStaffDetailPage(props: {
       }))}
       selectedCharacter={selectedCharacter}
       chapters={chapters}
-      canReviewSheet={canReviewSheet}
     />
   );
 }

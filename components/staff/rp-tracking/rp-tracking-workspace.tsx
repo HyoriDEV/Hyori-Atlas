@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -13,12 +14,11 @@ import Link from "next/link";
 import {
   BookOpen,
   ArrowSquareOut,
-  ArrowsInSimple,
-  ArrowsOutSimple,
   Columns,
   Clock,
   Tabs as TabsIcon,
   CheckCircle,
+  ChatCircle,
 } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
@@ -38,6 +38,7 @@ import {
 } from "@/components/player/character-switcher";
 import { MarkHandledButton } from "@/components/staff/rp-tracking/mark-handled-button";
 import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 import { sendStaffConversationMessage } from "@/lib/actions/rp-tracking-actions";
 import type { SerializedConversationMessage } from "@/lib/services/conversation-events";
 import type { StaffPlayerPreview } from "@/lib/staff-player-preview";
@@ -57,14 +58,11 @@ export interface RpTrackingWorkspaceProps {
   playerPreview: StaffPlayerPreview;
   handledState: {
     isPending: boolean;
-    isHandledWithoutReply: boolean;
-    lastHandledAt: string | null;
     lastHandledByName: string | null;
   };
   characters: CharacterItemSummary[];
   selectedCharacter?: { id: string } | null;
   chapters: ChapterItem[];
-  canReviewSheet?: boolean;
 }
 
 /** Largeur du chat de suivi (en % de l'espace de travail, écrans larges). */
@@ -72,7 +70,6 @@ const CHAT_WIDTH_DEFAULT = 40;
 const CHAT_WIDTH_MIN = 25;
 const CHAT_WIDTH_MAX = 75;
 const CHAT_WIDTH_STORAGE_KEY = "hyori-atlas:rp-tracking:chat-width";
-const CHAT_EXPANDED_STORAGE_KEY = "hyori-atlas:rp-tracking:chat-expanded";
 const LAYOUT_STORAGE_KEY = "hyori-atlas:rp-tracking:layout";
 
 /** Disposition sur grand écran : trame et chat côte à côte, ou dans deux onglets. */
@@ -99,12 +96,10 @@ function writeStorage(key: string, value: string) {
 }
 
 /**
- * Largeur du chat réglable au séparateur, mode « chat agrandi » (trame masquée) et
- * disposition côte à côte / onglets, mémorisés par navigateur.
+ * Largeur du chat et disposition de l’espace, mémorisées par navigateur.
  */
 function useChatLayout() {
   const [chatWidth, setChatWidth] = useState(CHAT_WIDTH_DEFAULT);
-  const [chatExpanded, setChatExpanded] = useState(false);
   const [layout, setLayout] = useState<WorkspaceLayout>("split");
 
   // Lu après le montage : le rendu serveur ne connaît pas le stockage du navigateur.
@@ -114,7 +109,6 @@ function useChatLayout() {
     if (Number.isFinite(savedWidth) && savedWidth > 0) {
       setChatWidth(clampChatWidth(savedWidth));
     }
-    setChatExpanded(readStorage(CHAT_EXPANDED_STORAGE_KEY) === "1");
     setLayout(readStorage(LAYOUT_STORAGE_KEY) === "tabs" ? "tabs" : "split");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -123,13 +117,6 @@ function useChatLayout() {
     const next = clampChatWidth(value);
     setChatWidth(next);
     writeStorage(CHAT_WIDTH_STORAGE_KEY, String(next));
-  }, []);
-
-  const toggleChatExpanded = useCallback(() => {
-    setChatExpanded((prev) => {
-      writeStorage(CHAT_EXPANDED_STORAGE_KEY, prev ? "0" : "1");
-      return !prev;
-    });
   }, []);
 
   const toggleLayout = useCallback(() => {
@@ -142,10 +129,8 @@ function useChatLayout() {
 
   return {
     chatWidth,
-    chatExpanded,
     layout,
     updateChatWidth,
-    toggleChatExpanded,
     toggleLayout,
   };
 }
@@ -161,9 +146,10 @@ export function RpTrackingWorkspace({
   selectedCharacter,
   chapters,
 }: RpTrackingWorkspaceProps) {
-  const { chatWidth, chatExpanded, layout, updateChatWidth, toggleChatExpanded, toggleLayout } =
-    useChatLayout();
+  const { chatWidth, layout, updateChatWidth, toggleLayout } = useChatLayout();
   const isTabsLayout = layout === "tabs";
+  const panelId = useId();
+  const layoutLabel = isTabsLayout ? "Afficher côte à côte" : "Afficher en onglets";
   const workspaceRef = useRef<HTMLDivElement>(null);
   // Onglet affiché : toujours sous `lg`, et sur grand écran en disposition « onglets ».
   const [mobilePanel, setMobilePanel] = useState<"narration" | "suivi">("suivi");
@@ -211,18 +197,43 @@ export function RpTrackingWorkspace({
     }
   }
 
+  const narrationFooter = (
+    <footer className="border-border/60 bg-muted/15 text-muted-foreground flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t px-3 py-1.5 text-xs sm:px-5">
+      <Badge
+        variant={handledState.isPending ? "destructive" : "secondary"}
+        className={cn(
+          "h-auto gap-1 px-1.5 py-0 text-[11px]",
+          !handledState.isPending &&
+            "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        )}
+      >
+        {handledState.isPending ? <Clock /> : <CheckCircle />}
+        {handledState.isPending
+          ? "À traiter"
+          : handledState.lastHandledByName
+            ? `Traité par ${handledState.lastHandledByName}`
+            : "Traité"}
+      </Badge>
+      {narrationUpdatedAt !== null && (
+        <span>
+          Modifiée le <FormattedDate date={narrationUpdatedAt} style="compact" withTime />
+        </span>
+      )}
+    </footer>
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3">
       {/* Barre supérieure unifiée */}
-      <div className="border-border/70 bg-card/60 flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-xl border p-3 shadow-xs">
-        <div className="flex min-w-0 flex-wrap items-center gap-3">
+      <div className="border-border/70 bg-card/60 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-xl border p-2.5 shadow-xs">
+        <div className="flex min-w-0 items-center gap-2.5">
           <AtlasBackButton href="/staff/rp-tracking" />
 
           {/* Joueur & Avatar */}
           <PlayerPreviewLink
             href={`/staff/atlas/${player.id}`}
             preview={playerPreview}
-            className="flex items-center gap-2.5"
+            className="flex min-w-0 items-center gap-2.5"
           >
             {player.minecraftUsername ? (
               <SkinHead size="sm" username={player.minecraftUsername} />
@@ -232,58 +243,26 @@ export function RpTrackingWorkspace({
                 <AvatarFallback>{player.playerName.charAt(0).toUpperCase()}</AvatarFallback>
               </Avatar>
             )}
-            <div className="flex flex-col">
+            <div className="flex min-w-0 flex-col">
               <span className="font-heading text-foreground truncate text-base font-semibold">
                 {player.playerName}
               </span>
-              <span className="text-muted-foreground text-xs">
+              <span className="text-muted-foreground truncate text-xs">
                 {player.discordDisplayName} ({player.discordUsername})
               </span>
             </div>
           </PlayerPreviewLink>
-
-          {/* Badge d'état de traitement */}
-          <div className="flex items-center gap-2 pl-2">
-            {handledState.isPending ? (
-              <Badge variant="destructive" className="gap-1 px-2 py-0.5 text-xs font-medium">
-                <Clock className="size-3.5" />
-                <span>À traiter</span>
-              </Badge>
-            ) : (
-              <Badge
-                variant="secondary"
-                className="gap-1 border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400"
-              >
-                <CheckCircle className="size-3.5" />
-                <span>
-                  {handledState.lastHandledByName
-                    ? `Traité par ${handledState.lastHandledByName}`
-                    : "Traité"}
-                </span>
-              </Badge>
-            )}
-          </div>
-
-          {/* Dernière modification de la trame */}
-          <span className="text-muted-foreground text-xs">
-            {narrationUpdatedAt ? (
-              <>
-                Trame modifiée :{" "}
-                <FormattedDate
-                  date={narrationUpdatedAt}
-                  style="compact"
-                  withTime
-                  className="text-foreground font-medium"
-                />
-              </>
-            ) : (
-              "Aucune trame"
-            )}
-          </span>
         </div>
 
         {/* Actions à droite */}
         <div className="flex flex-wrap items-center gap-2">
+          <MarkdownExportLink
+            kind="suivi-rp"
+            id={player.id}
+            characterId={selectedCharacter?.id}
+            iconOnly
+            staff
+          />
           {/* Bouton bascule traité */}
           <MarkHandledButton
             conversationId={conversationId}
@@ -292,46 +271,28 @@ export function RpTrackingWorkspace({
             variant="header"
           />
 
-          {/* Agrandir le chat (trame masquée) */}
-          <button
-            type="button"
-            onClick={toggleChatExpanded}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "hidden gap-1.5 text-xs",
-              !isTabsLayout && "lg:inline-flex"
-            )}
-            aria-pressed={chatExpanded}
-          >
-            {chatExpanded ? (
-              <ArrowsInSimple className="size-3.5" />
-            ) : (
-              <ArrowsOutSimple className="size-3.5" />
-            )}
-            <span>{chatExpanded ? "Afficher la trame" : "Agrandir le suivi"}</span>
-          </button>
-
           {/* Disposition grand écran : côte à côte ou onglets */}
           <button
             type="button"
             onClick={toggleLayout}
             className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "hidden gap-1.5 text-xs lg:inline-flex"
+              buttonVariants({ variant: "outline", size: "icon" }),
+              "hidden lg:inline-flex"
             )}
-            aria-pressed={isTabsLayout}
+            title={layoutLabel}
+            aria-label={layoutLabel}
           >
             {isTabsLayout ? <Columns className="size-3.5" /> : <TabsIcon className="size-3.5" />}
-            <span>{isTabsLayout ? "Côte à côte" : "Onglets"}</span>
           </button>
 
           {/* Lien direct Atlas */}
           <Link
             href={`/staff/atlas/${player.id}`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 text-xs")}
+            className={buttonVariants({ variant: "outline", size: "icon" })}
+            title="Ouvrir la fiche Atlas"
+            aria-label="Ouvrir la fiche Atlas"
           >
             <ArrowSquareOut className="size-3.5" />
-            <span>Fiche Atlas</span>
           </Link>
         </div>
       </div>
@@ -343,18 +304,20 @@ export function RpTrackingWorkspace({
         </div>
       )}
 
-      {/* Onglets Narration / Suivi (sous lg, ou disposition « onglets ») */}
+      {/* Onglets sur mobile et en disposition « onglets » */}
       <Tabs
         value={mobilePanel}
         onValueChange={(value) => setMobilePanel(value as "narration" | "suivi")}
         className={cn("shrink-0", !isTabsLayout && "lg:hidden")}
       >
-        <TabsList className="w-full">
-          <TabsTrigger value="narration" className="flex-1">
-            Narration RP
+        <TabsList className="w-full group-data-horizontal/tabs:h-11">
+          <TabsTrigger value="narration" aria-controls={`${panelId}-narration`}>
+            <BookOpen />
+            Narration
           </TabsTrigger>
-          <TabsTrigger value="suivi" className="flex-1">
-            Suivi RP
+          <TabsTrigger value="suivi" aria-controls={`${panelId}-chat`}>
+            <ChatCircle />
+            Chat
           </TabsTrigger>
         </TabsList>
       </Tabs>
@@ -368,35 +331,37 @@ export function RpTrackingWorkspace({
         )}
         style={{ "--rp-chat-width": `${chatWidth}%` } as CSSProperties}
       >
-        {/* ========================================================= */}
-        {/* TRAME DE NARRATION                                         */}
-        {/* ========================================================= */}
         <div
+          id={`${panelId}-narration`}
+          role="region"
+          aria-label="Narration RP"
           className={cn(
             "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
-            mobilePanel !== "narration" && (isTabsLayout ? "hidden" : "max-lg:hidden"),
-            !isTabsLayout && chatExpanded && "lg:hidden"
+            mobilePanel !== "narration" && (isTabsLayout ? "hidden" : "max-lg:hidden")
           )}
         >
           {chapters.length > 0 ? (
-            <ChapterReader chapters={chapters} />
+            <ChapterReader chapters={chapters} footer={narrationFooter} />
           ) : (
-            <Card className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-              <div className="border-border bg-muted/40 flex size-12 items-center justify-center rounded-xl border">
-                <BookOpen className="text-muted-foreground size-6" />
+            <Card className="min-h-0 flex-1 gap-0 p-0">
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto p-4 text-center">
+                <div className="border-border bg-muted/40 flex size-12 items-center justify-center rounded-xl border">
+                  <BookOpen className="text-muted-foreground size-6" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm font-semibold">Aucune narration rédigée</span>
+                  <p className="text-muted-foreground max-w-sm text-xs">
+                    Ce joueur n&apos;a pas encore rédigé de chapitre de trame pour son personnage.
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-sm font-semibold">Aucune narration rédigée</span>
-                <p className="text-muted-foreground max-w-sm text-xs">
-                  Ce joueur n&apos;a pas encore rédigé de chapitre de trame pour son personnage.
-                </p>
-              </div>
+              {narrationFooter}
             </Card>
           )}
         </div>
 
         {/* Séparateur glissable (écrans larges) ; double-clic = largeur par défaut */}
-        {!chatExpanded && !isTabsLayout && (
+        {!isTabsLayout && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -423,14 +388,14 @@ export function RpTrackingWorkspace({
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* CHAT DE SUIVI RP                                           */}
-        {/* ========================================================= */}
         <div
+          id={`${panelId}-chat`}
+          role="region"
+          aria-label="Chat du suivi RP"
           className={cn(
             "flex min-h-0 min-w-0 flex-col overflow-hidden max-lg:flex-1",
             mobilePanel !== "suivi" && (isTabsLayout ? "hidden" : "max-lg:hidden"),
-            isTabsLayout || chatExpanded ? "lg:flex-1" : "lg:w-[var(--rp-chat-width)] lg:shrink-0"
+            isTabsLayout ? "lg:flex-1" : "lg:w-[var(--rp-chat-width)] lg:shrink-0"
           )}
         >
           <ConversationChat

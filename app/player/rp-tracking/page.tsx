@@ -131,6 +131,7 @@ export default async function RpTrackingPage(props: {
       return (
         <div className="flex h-full min-h-0 flex-1 flex-col gap-3">
           <PlayerRpSwitcher
+            playerId={user.id}
             currentGroupId={selectedGroupId}
             groups={userGroups}
             personalUnread={personalUnread}
@@ -156,6 +157,7 @@ export default async function RpTrackingPage(props: {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col gap-3">
       <PlayerRpSwitcher
+        playerId={user.id}
         currentGroupId={null}
         groups={userGroups}
         personalUnread={false}

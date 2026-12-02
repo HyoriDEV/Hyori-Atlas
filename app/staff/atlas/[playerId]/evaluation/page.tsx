@@ -39,6 +39,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AtlasBackButton } from "@/components/dashboard/atlas-back-button";
 import { SheetEvaluationWorkspace } from "@/components/dashboard/sheet-evaluation-workspace";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 import type { CharacterSheetFieldValues } from "@/components/character-sheet/character-sheet-fields";
 import { getPlayerClassesWithStats } from "@/lib/services/player-class-service";
 import { PencilSimple } from "@phosphor-icons/react/dist/ssr";
@@ -123,7 +124,7 @@ export default async function CharacterSheetEvaluationPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <AtlasBackButton href={`/staff/atlas/${player.id}`} />
         <h1 className="font-heading flex-1 text-lg font-semibold">
           {canEvaluate && sheet.reviewStatus === CharacterSheetStatus.PENDING_STAFF
@@ -133,6 +134,7 @@ export default async function CharacterSheetEvaluationPage({
         <Badge variant={characterSheetStatusBadgeVariant(sheet.reviewStatus)}>
           {characterSheetStatusLabels[sheet.reviewStatus]}
         </Badge>
+        <MarkdownExportLink kind="fiche-rp" id={sheet.id} staff />
         {canEvaluate && (
           <Button
             size="sm"

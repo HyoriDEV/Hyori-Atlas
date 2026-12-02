@@ -9,7 +9,7 @@ import type { SerializedConversationMessage } from "@/lib/services/conversation-
 
 export function serializeConversationMessage(
   message: ConversationMessage & {
-    author: User | null;
+    author: Pick<User, "minecraftUsername" | "discordDisplayName" | "discordAvatarUrl"> | null;
     versions?: ConversationMessageVersion[];
   },
   isStaff: boolean = false,

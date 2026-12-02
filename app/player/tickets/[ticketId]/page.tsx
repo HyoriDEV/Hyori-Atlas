@@ -35,6 +35,7 @@ import { TicketBackLink } from "@/components/player/ticket-back-link";
 import { ConversationChat } from "@/components/conversations/conversation-chat";
 import { TicketMembersManager } from "@/components/dashboard/ticket-members-manager";
 import { TicketMembersSheet } from "@/components/dashboard/ticket-members-sheet";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 
 export default async function TicketDetailPage({
   params,
@@ -135,7 +136,8 @@ export default async function TicketDetailPage({
         </div>
 
         {/* Actions : une ligne sous les informations sur mobile, à droite sur grand écran */}
-        <div className="flex shrink-0 items-center gap-2 pl-11 sm:pl-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 pl-11 sm:pl-0">
+          <MarkdownExportLink kind="ticket" id={ticket.id} />
           <TicketMembersSheet
             ticketId={ticket.id}
             members={membersData}

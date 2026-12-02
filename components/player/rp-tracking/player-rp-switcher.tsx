@@ -7,14 +7,17 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { RpTrackingGroupSummary } from "@/lib/services/group-rp-tracking-service";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 
 export function PlayerRpSwitcher({
+  playerId,
   currentGroupId,
   groups,
   personalUnread = false,
   activeCharacterName,
   activeCharacterId,
 }: {
+  playerId: string;
   currentGroupId?: string | null;
   groups: RpTrackingGroupSummary[];
   personalUnread?: boolean;
@@ -73,28 +76,38 @@ export function PlayerRpSwitcher({
           })}
         </div>
 
-        {/* Accès rapide à la trame personnelle */}
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1.5 text-xs"
-          render={
-            <Link
-              href={
-                activeCharacterId
-                  ? `/player/writing?characterId=${activeCharacterId}`
-                  : "/player/writing"
-              }
+        <div className="flex flex-wrap items-center gap-2">
+          {currentGroupId ? (
+            <MarkdownExportLink kind="suivi-groupe" id={currentGroupId} />
+          ) : (
+            <MarkdownExportLink
+              kind="suivi-rp"
+              id={playerId}
+              characterId={activeCharacterId ?? undefined}
             />
-          }
-        >
-          <BookOpen className="text-primary size-3.5" />
-          <span>Ma trame de narration</span>
-          {activeCharacterName && (
-            <span className="text-muted-foreground text-[11px]">({activeCharacterName})</span>
           )}
-          <ArrowSquareOut className="text-muted-foreground size-3" />
-        </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 text-xs"
+            render={
+              <Link
+                href={
+                  activeCharacterId
+                    ? `/player/writing?characterId=${activeCharacterId}`
+                    : "/player/writing"
+                }
+              />
+            }
+          >
+            <BookOpen className="text-primary size-3.5" />
+            <span>Ma trame de narration</span>
+            {activeCharacterName && (
+              <span className="text-muted-foreground text-[11px]">({activeCharacterName})</span>
+            )}
+            <ArrowSquareOut className="text-muted-foreground size-3" />
+          </Button>
+        </div>
       </div>
     </div>
   );

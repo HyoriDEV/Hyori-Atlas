@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/card";
 import { AtlasEvaluateSheetButton } from "@/components/dashboard/atlas-evaluate-sheet-button";
 import { AtlasReopenSheetButton } from "@/components/dashboard/atlas-reopen-sheet-button";
 import { CHARACTER_CLASSES } from "@/lib/character-classes";
+import { MarkdownExportLink } from "@/components/markdown-export-link";
 
 interface CharacterSheetSummaryData extends SkillValues {
   id: string;
@@ -89,6 +90,7 @@ export function AtlasCharacterSheetSummary({
         </div>
         {sheet && (
           <div className="flex flex-wrap items-center gap-2">
+            <MarkdownExportLink kind="fiche-rp" id={sheet.id} staff />
             {canReview && isValidated && (
               <AtlasReopenSheetButton sheetId={sheet.id} pseudo={pseudo ?? sheet.name} />
             )}

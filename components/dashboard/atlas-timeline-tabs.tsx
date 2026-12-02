@@ -211,15 +211,15 @@ export function AtlasTimelineTabs({
   }, [filteredSessions]);
 
   return (
-    <Card className="flex flex-col gap-4">
-      <Tabs defaultValue="actions">
-        <TabsList variant="line">
+    <Card className="flex max-h-[min(36rem,75svh)] flex-col gap-4">
+      <Tabs defaultValue="actions" className="min-h-0 gap-2">
+        <TabsList variant="line" className="max-w-full shrink-0">
           <TabsTrigger value="actions">Logs</TabsTrigger>
           <TabsTrigger value="sanctions">Sanctions</TabsTrigger>
           <TabsTrigger value="sessions">Sessions de jeu</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="actions" className="pt-4">
+        <TabsContent value="actions" className="min-h-0 overflow-y-auto overscroll-contain pt-2">
           {logItems.length === 0 ? (
             <p className="text-muted-foreground text-sm">Aucune activité enregistrée.</p>
           ) : (
@@ -240,7 +240,7 @@ export function AtlasTimelineTabs({
           )}
         </TabsContent>
 
-        <TabsContent value="sanctions" className="pt-4">
+        <TabsContent value="sanctions" className="min-h-0 overflow-y-auto overscroll-contain pt-2">
           {sanctionHistory.length === 0 ? (
             <p className="text-muted-foreground text-sm">Aucune sanction enregistrée.</p>
           ) : (
@@ -264,7 +264,7 @@ export function AtlasTimelineTabs({
           )}
         </TabsContent>
 
-        <TabsContent value="sessions" className="pt-4">
+        <TabsContent value="sessions" className="min-h-0 overflow-y-auto overscroll-contain pt-2">
           {sessionBlocks.length === 0 ? (
             <p className="text-muted-foreground text-sm">Aucune session enregistrée.</p>
           ) : (
