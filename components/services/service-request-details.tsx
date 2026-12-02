@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ServiceType } from "@/lib/generated/prisma/enums";
 import { getServiceDetailEntries, type ServiceDetailEntry } from "@/lib/service-requests";
 import { formatDate } from "@/lib/date";
+import { cn } from "@/lib/utils";
 import { ServiceDetailValue } from "@/components/services/service-detail-value";
 
 const contentFields: Record<
@@ -103,9 +104,6 @@ export function ServiceRequestDetails({
         })
       : undefined;
   const tracking = [
-    ...entries
-      .filter(({ key }) => key !== "assignedCounter" && orderTrackingFields.includes(key))
-      .map(({ label, value }) => ({ label, value: <ServiceDetailValue value={value} /> })),
     { label: "Demandeur", value: player },
     { label: "Suivie par", value: handledBy === null ? "Personne" : handledBy },
     ...[
@@ -119,6 +117,9 @@ export function ServiceRequestDetails({
         </time>
       ),
     })),
+    ...entries
+      .filter(({ key }) => key !== "assignedCounter" && orderTrackingFields.includes(key))
+      .map(({ label, value }) => ({ label, value: <ServiceDetailValue value={value} /> })),
   ].filter(({ value }) => value);
 
   const writtenAnswers = [primaryEntry, secondaryEntry, ...supportingEntries].filter(
@@ -172,7 +173,14 @@ export function ServiceRequestDetails({
             )}
           </div>
         )}
-        <dl className="grid gap-x-5 gap-y-2 @xs/service-fields:grid-cols-2 @lg/service-fields:grid-cols-3">
+        <dl
+          className={cn(
+            "grid gap-y-2",
+            viewer === "staff"
+              ? "grid-cols-2 gap-x-3 @xs/service-fields:grid-cols-4"
+              : "gap-x-5 @xs/service-fields:grid-cols-2 @lg/service-fields:grid-cols-3"
+          )}
+        >
           {tracking.map(({ label, value }) => (
             <div key={label} className="min-w-0">
               <dt className="font-chapter-sans text-[11px] leading-snug">{label}</dt>
