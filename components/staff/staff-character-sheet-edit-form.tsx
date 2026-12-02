@@ -194,7 +194,13 @@ export function StaffCharacterSheetEditForm({
             Annuler
           </Button>
 
-          <Button type="submit" size="sm" disabled={!isValid || isPending} className="gap-2">
+          <Button
+            type="submit"
+            variant="outline"
+            size="sm"
+            disabled={!isValid || isPending}
+            className="gap-2"
+          >
             <FloppyDisk size={16} />
             {isPending ? "Enregistrement en cours..." : "Enregistrer"}
           </Button>

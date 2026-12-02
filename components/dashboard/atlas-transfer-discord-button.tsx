@@ -139,13 +139,13 @@ export function AtlasTransferDiscordButton({
     <>
       <Button
         type="button"
-        variant="ghost"
-        size="icon-xs"
+        variant="outline"
+        size="icon-sm"
         onClick={() => setOpen(true)}
-        className="text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors"
         title="Transférer vers un autre compte Discord"
+        aria-label="Transférer vers un autre compte Discord"
       >
-        <ArrowsLeftRight className="size-3.5" weight="bold" />
+        <ArrowsLeftRight />
       </Button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>

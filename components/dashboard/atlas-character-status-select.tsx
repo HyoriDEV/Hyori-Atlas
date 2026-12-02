@@ -46,7 +46,11 @@ export function AtlasCharacterStatusSelect({
 
   return (
     <Select value={currentStatus} onValueChange={handleChange} disabled={disabled || isPending}>
-      <SelectTrigger size="sm" className="w-[125px] text-xs font-medium">
+      <SelectTrigger
+        size="sm"
+        className="w-24 text-xs font-medium"
+        aria-label={`Statut de ${characterName}`}
+      >
         <SelectValue placeholder="Changer le statut">
           {characterStatusLabels[currentStatus]}
         </SelectValue>

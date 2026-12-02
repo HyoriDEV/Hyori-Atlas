@@ -139,7 +139,7 @@ export default async function CharacterSheetEvaluationPage({
           <Button
             size="sm"
             variant="outline"
-            className="gap-1.5"
+            className="h-8 gap-1.5"
             render={
               <Link href={`/staff/atlas/${player.id}/edit?sheetId=${sheet.id}`} prefetch={false} />
             }

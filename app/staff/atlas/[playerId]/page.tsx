@@ -64,7 +64,7 @@ import { AtlasTransferDiscordButton } from "@/components/dashboard/atlas-transfe
 import { AtlasCharacterSheetSummary } from "@/components/dashboard/atlas-character-sheet-summary";
 import { AtlasClassTransfer } from "@/components/dashboard/atlas-class-transfer";
 import { AtlasCharacterTabs } from "@/components/dashboard/atlas-character-tabs";
-import { AtlasCreateCharacterDialog } from "@/components/dashboard/atlas-create-character-dialog";
+import { AtlasOverviewCard } from "@/components/dashboard/atlas-overview-card";
 import { AtlasStaffNotes } from "@/components/dashboard/atlas-staff-notes";
 import { AtlasSanctionCard } from "@/components/dashboard/atlas-sanction-card";
 import {
@@ -416,99 +416,91 @@ export default async function AtlasPlayerPage({
       <div className="grid grid-cols-1 items-start gap-4 min-[1600px]:grid-cols-[2fr_minmax(300px,1fr)]">
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Card className="flex flex-row items-center gap-3.5">
-              <SkinHead size="2xl" username={player.minecraftUsername ?? undefined} />
-              <div className="flex flex-col justify-center gap-1">
-                <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                  Minecraft
-                </span>
-                <div className="flex flex-col justify-center">
-                  <span className="text-sm font-medium">{player.minecraftUsername ?? "—"}</span>
-                  <div className="text-muted-foreground flex items-center text-xs">
-                    <span>UUID: {player.minecraftUuid ?? "—"}</span>
-                    {player.minecraftUuid && <CopyButton value={player.minecraftUuid} />}
-                  </div>
-                  {(player.minecraftUuid || player.minecraftSkinUrl) && (
-                    <a
-                      href={`/api/staff/skins/${player.id}`}
-                      download
-                      className={cn(
-                        buttonVariants({ variant: "outline", size: "xs" }),
-                        "mt-1 w-fit gap-1"
-                      )}
-                    >
-                      <DownloadSimple className="size-3" />
-                      <span>Télécharger le skin</span>
-                    </a>
-                  )}
-                </div>
-              </div>
-            </Card>
-
-            <Card className="flex-row items-center gap-3.5">
-              <Avatar size="2xl">
-                <AvatarImage
-                  src={player.discordAvatarUrl ?? undefined}
-                  alt={player.discordDisplayName}
-                />
-                <AvatarFallback>{player.discordDisplayName.charAt(0).toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div className="flex flex-col justify-center gap-1">
-                <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                  Discord
-                </span>
-                <div className="flex flex-col justify-center">
-                  <div className="flex items-center gap-1">
-                    <span className="text-sm font-medium">
-                      {player.discordDisplayName} ({player.discordUsername})
-                    </span>
-                    {isAdmin && (
-                      <AtlasTransferDiscordButton
-                        playerId={player.id}
-                        currentDiscordId={player.discordId}
-                        currentDisplayName={player.discordDisplayName}
-                        currentUsername={player.discordUsername}
-                        currentAvatarUrl={player.discordAvatarUrl}
-                      />
+            <AtlasOverviewCard
+              title="Minecraft"
+              action={
+                (player.minecraftUuid || player.minecraftSkinUrl) && (
+                  <a
+                    href={`/api/staff/skins/${player.id}`}
+                    download
+                  className={cn(buttonVariants({ variant: "outline", size: "icon-sm" }))}
+                    title="Télécharger le skin"
+                    aria-label="Télécharger le skin"
+                  >
+                    <DownloadSimple />
+                  </a>
+                )
+              }
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <SkinHead size="lg" username={player.minecraftUsername ?? undefined} />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{player.minecraftUsername ?? "—"}</p>
+                  <div className="text-muted-foreground flex min-h-5 items-center gap-1 text-xs">
+                    <span className="break-all">UUID : {player.minecraftUuid ?? "—"}</span>
+                    {player.minecraftUuid && (
+                      <CopyButton value={player.minecraftUuid} className="size-5" />
                     )}
                   </div>
-                  <div className="text-muted-foreground flex items-center text-xs">
-                    <span>ID: {player.discordId}</span>
-                    {player.discordId && <CopyButton value={player.discordId} />}
+                </div>
+              </div>
+            </AtlasOverviewCard>
+
+            <AtlasOverviewCard
+              title="Discord"
+              action={
+                isAdmin && (
+                  <AtlasTransferDiscordButton
+                    playerId={player.id}
+                    currentDiscordId={player.discordId}
+                    currentDisplayName={player.discordDisplayName}
+                    currentUsername={player.discordUsername}
+                    currentAvatarUrl={player.discordAvatarUrl}
+                  />
+                )
+              }
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Avatar size="lg">
+                  <AvatarImage
+                    src={player.discordAvatarUrl ?? undefined}
+                    alt={player.discordDisplayName}
+                  />
+                  <AvatarFallback>
+                    {player.discordDisplayName.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                  <p
+                    className="truncate text-sm font-semibold"
+                    title={`${player.discordDisplayName} (${player.discordUsername})`}
+                  >
+                    {player.discordDisplayName}{" "}
+                    <span className="text-muted-foreground text-xs font-normal">
+                      ({player.discordUsername})
+                    </span>
+                  </p>
+                  <div className="text-muted-foreground flex min-h-5 items-center gap-1 text-xs">
+                    <span className="break-all">ID : {player.discordId}</span>
+                    {player.discordId && <CopyButton value={player.discordId} className="size-5" />}
                   </div>
                 </div>
               </div>
-            </Card>
-          </div>
+            </AtlasOverviewCard>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {player.characterSheets.length > 0 && sheet ? (
-              <AtlasCharacterTabs
-                playerId={player.id}
-                pseudo={playerName}
-                characters={player.characterSheets.map((c) => ({
-                  id: c.id,
-                  name: c.name,
-                  status: c.status,
-                  reviewStatus: c.reviewStatus,
-                  createdAt: c.createdAt,
-                }))}
-                selectedSheetId={sheet.id}
-                canManageCharacters={canManageCharacters}
-              />
-            ) : (
-              <Card className="flex flex-col justify-between gap-4">
-                <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-                  Personnages
-                </span>
-                <p className="text-muted-foreground text-xs">Aucun personnage.</p>
-                {canManageCharacters && (
-                  <div className="flex justify-end">
-                    <AtlasCreateCharacterDialog playerId={player.id} pseudo={playerName} />
-                  </div>
-                )}
-              </Card>
-            )}
+            <AtlasCharacterTabs
+              playerId={player.id}
+              pseudo={playerName}
+              characters={player.characterSheets.map((c) => ({
+                id: c.id,
+                name: c.name,
+                status: c.status,
+                reviewStatus: c.reviewStatus,
+                createdAt: c.createdAt,
+              }))}
+              selectedSheetId={sheet?.id}
+              canManageCharacters={canManageCharacters}
+            />
 
             <AtlasClassTransfer
               playerId={player.id}

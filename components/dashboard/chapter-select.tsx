@@ -38,16 +38,11 @@ export function ChapterSelect({
             type="button"
             variant="outline"
             size="sm"
-            className={cn(
-              "h-8.5 justify-between gap-2 px-3 text-xs font-medium shadow-xs sm:text-sm",
-              className
-            )}
+            className={cn("h-8 px-3 text-xs sm:text-sm", className)}
           />
         }
       >
-        <span className="flex items-center gap-2 truncate">
-          <span>Saut rapide à un chapitre</span>
-        </span>
+        Saut rapide
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto sm:w-64">
         {chapters.map((chapter, index) => (

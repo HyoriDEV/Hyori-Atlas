@@ -5,7 +5,7 @@ import { CharacterSheetStatus, CharacterStatus } from "@/lib/generated/prisma/en
 import { characterStatusLabels } from "@/lib/navigation";
 import { characterStatusBadgeVariant } from "@/lib/atlas-status";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { AtlasOverviewCard } from "@/components/dashboard/atlas-overview-card";
 import { AtlasCreateCharacterDialog } from "@/components/dashboard/atlas-create-character-dialog";
 import { AtlasCharacterStatusSelect } from "@/components/dashboard/atlas-character-status-select";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ export function AtlasCharacterTabs({
   playerId: string;
   pseudo: string;
   characters: AtlasCharacterItem[];
-  selectedSheetId: string;
+  selectedSheetId?: string;
   canManageCharacters?: boolean;
 }) {
   const router = useRouter();
@@ -42,58 +42,64 @@ export function AtlasCharacterTabs({
   }
 
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-          Personnages ({characters.length})
-        </span>
-        {canManageCharacters && <AtlasCreateCharacterDialog playerId={playerId} pseudo={pseudo} />}
-      </div>
+    <AtlasOverviewCard
+      title={`Personnages (${characters.length})`}
+      action={
+        canManageCharacters && <AtlasCreateCharacterDialog playerId={playerId} pseudo={pseudo} />
+      }
+    >
+      {characters.length === 0 ? (
+        <p className="text-muted-foreground text-sm">Aucun personnage.</p>
+      ) : (
+        <div className="flex flex-col gap-1">
+          {characters.map((char) => {
+            const isSelected = char.id === selectedSheetId;
+            const charName = char.name || "Sans nom";
 
-      <div className="flex flex-col gap-1.5">
-        {characters.map((char) => {
-          const isSelected = char.id === selectedSheetId;
-          const charName = char.name || "Sans nom";
-
-          return (
-            <div
-              key={char.id}
-              className={cn(
-                "flex items-center justify-between gap-3 rounded-lg border px-3 py-2 transition-colors",
-                isSelected
-                  ? "border-border bg-muted/60 shadow-xs"
-                  : "border-border/60 hover:border-border hover:bg-muted/30 cursor-pointer"
-              )}
-              onClick={() => {
-                if (!isSelected) handleSelect(char.id);
-              }}
-            >
-              <span
-                className={cn("truncate text-sm", isSelected ? "font-semibold" : "font-medium")}
-              >
-                {charName}
-              </span>
-
-              <div className="flex shrink-0 items-center" onClick={(e) => e.stopPropagation()}>
-                {canManageCharacters ? (
-                  <AtlasCharacterStatusSelect
-                    sheetId={char.id}
-                    currentStatus={char.status}
-                    characterName={charName}
-                  />
-                ) : (
-                  <Badge
-                    variant={characterStatusBadgeVariant(char.status)}
-                    className="px-2 py-0.5 text-xs"
-                  >
-                    {characterStatusLabels[char.status]}
-                  </Badge>
+            return (
+              <div
+                key={char.id}
+                className={cn(
+                  "flex min-h-9 items-center gap-2 rounded-md border py-0.5 pr-1 transition-colors",
+                  isSelected ? "border-border bg-muted/50" : "hover:bg-muted/30 border-transparent"
                 )}
+              >
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  title={charName}
+                  className={cn(
+                    "focus-visible:ring-ring min-h-8 min-w-0 flex-1 cursor-pointer truncate rounded-sm px-2 text-left text-sm focus-visible:ring-2",
+                    isSelected ? "font-semibold" : "font-medium"
+                  )}
+                  onClick={() => {
+                    if (!isSelected) handleSelect(char.id);
+                  }}
+                >
+                  {charName}
+                </button>
+
+                <div className="flex shrink-0 items-center">
+                  {canManageCharacters ? (
+                    <AtlasCharacterStatusSelect
+                      sheetId={char.id}
+                      currentStatus={char.status}
+                      characterName={charName}
+                    />
+                  ) : (
+                    <Badge
+                      variant={characterStatusBadgeVariant(char.status)}
+                      className="px-2 py-0.5 text-xs"
+                    >
+                      {characterStatusLabels[char.status]}
+                    </Badge>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
-    </Card>
+            );
+          })}
+        </div>
+      )}
+    </AtlasOverviewCard>
   );
 }
