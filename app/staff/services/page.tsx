@@ -17,7 +17,9 @@ import {
   serviceRequestSearchWhere,
 } from "@/lib/service-request-access";
 import {
+  closedServiceStatuses,
   isServiceRequestClosed,
+  openServiceStatuses,
   serviceStatusBadgeVariant,
   serviceStatusLabels,
   serviceTypeShortLabels,
@@ -27,7 +29,6 @@ import {
   CharacterStatus,
   MessageAuthorType,
   RegistrationStatus,
-  ServiceRequestStatus,
   ServiceType,
 } from "@/lib/generated/prisma/enums";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -59,8 +60,7 @@ export const metadata: Metadata = {
 const DEFAULT_PAGE_SIZE = 10;
 const LAST_MESSAGE_PREVIEW_LENGTH = 90;
 
-const SERVICE_STATUSES = Object.values(ServiceRequestStatus);
-const DEFAULT_STATUS_FILTER = "all";
+const DEFAULT_STATUS_FILTER = "open";
 
 const SERVICE_TYPE_TABS = [
   { value: ServiceType.CUSTOM_TRAME, label: "Trames" },
@@ -72,8 +72,10 @@ const SERVICE_TYPE_TABS = [
 const SERVICE_TYPE_FILTERS = ["all", ...SERVICE_TYPE_TABS.map(({ value }) => value)] as const;
 type ServiceTypeFilter = "all" | ServiceType;
 
-function isServiceStatus(value: unknown): value is ServiceRequestStatus {
-  return SERVICE_STATUSES.some((status) => status === value);
+function parseStatusFilter(value: unknown): "open" | "closed" | undefined {
+  if (value === "open" || openServiceStatuses.some((status) => status === value)) return "open";
+  if (value === "closed" || closedServiceStatuses.some((status) => status === value)) return "closed";
+  return undefined;
 }
 
 function isServiceTypeFilter(value: unknown): value is ServiceTypeFilter {
@@ -98,7 +100,10 @@ export default async function ServicesStaffListPage(props: PageProps) {
   const rawSavedPrefs = getServerPagePrefs(cookieStore, "/staff/services");
   const savedPrefs = { ...rawSavedPrefs };
   delete savedPrefs.tab;
-  if (savedPrefs.status && !isServiceStatus(savedPrefs.status)) {
+  const savedStatusFilter = parseStatusFilter(savedPrefs.status);
+  if (savedStatusFilter) {
+    savedPrefs.status = savedStatusFilter;
+  } else {
     delete savedPrefs.status;
   }
   if (savedPrefs.type && !isServiceTypeFilter(savedPrefs.type)) {
@@ -112,22 +117,21 @@ export default async function ServicesStaffListPage(props: PageProps) {
   const query = typeof searchParams.q === "string" ? searchParams.q.trim() : "";
   const page = Math.max(1, parseInt(searchParams.page ?? "1", 10) || 1);
   const pageSize = resolvePageSize(searchParams.pageSize, savedPrefs.pageSize, DEFAULT_PAGE_SIZE);
-  const statusFilter = isServiceStatus(searchParams.status)
-    ? searchParams.status
-    : DEFAULT_STATUS_FILTER;
+  const statusFilter = parseStatusFilter(searchParams.status) ?? DEFAULT_STATUS_FILTER;
   const typeFilter: ServiceTypeFilter = isServiceTypeFilter(searchParams.type)
     ? searchParams.type
     : "all";
 
   const typeWhere: Prisma.ServiceRequestWhereInput =
     typeFilter === "all" ? {} : { type: typeFilter };
-  const statusWhere: Prisma.ServiceRequestWhereInput =
-    statusFilter === DEFAULT_STATUS_FILTER ? {} : { status: statusFilter };
+  const statusWhere: Prisma.ServiceRequestWhereInput = {
+    status: { in: statusFilter === "closed" ? closedServiceStatuses : openServiceStatuses },
+  };
   const orderBy: Prisma.ServiceRequestOrderByWithRelationInput[] = [
     { lastMessageAt: "desc" },
     { id: "desc" },
   ];
-  if (statusFilter !== DEFAULT_STATUS_FILTER && isServiceRequestClosed(statusFilter)) {
+  if (statusFilter === "closed") {
     orderBy.unshift({ closedAt: { sort: "desc", nulls: "last" } });
   }
 
@@ -192,16 +196,16 @@ export default async function ServicesStaffListPage(props: PageProps) {
     ]);
 
   const unreadIds = new Set(unreadRequests.map(({ id }) => id));
-  const countByStatus = new Map(statusCounts.map(({ status, _count }) => [status, _count._all]));
-  const allStatusesCount = statusCounts.reduce((sum, { _count }) => sum + _count._all, 0);
+  const countByStatusFilter = { open: 0, closed: 0 };
+  for (const { status, _count } of statusCounts) {
+    const filter = isServiceRequestClosed(status) ? "closed" : "open";
+    countByStatusFilter[filter] += _count._all;
+  }
 
   const countByType = new Map(typeCounts.map((entry) => [entry.type, entry._count._all]));
   const totalForStatus = typeCounts.reduce((sum, entry) => sum + entry._count._all, 0);
 
-  const totalCount =
-    statusFilter === DEFAULT_STATUS_FILTER
-      ? allStatusesCount
-      : (countByStatus.get(statusFilter) ?? 0);
+  const totalCount = countByStatusFilter[statusFilter];
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
   const columnCount = 5;
 
@@ -215,15 +219,12 @@ export default async function ServicesStaffListPage(props: PageProps) {
             filters={[
               {
                 param: "status",
-                label: "Statut de la demande",
+                label: "Vue des demandes",
                 value: statusFilter,
                 defaultValue: DEFAULT_STATUS_FILTER,
                 items: [
-                  { value: DEFAULT_STATUS_FILTER, label: `Toutes (${allStatusesCount})` },
-                  ...SERVICE_STATUSES.map((status) => ({
-                    value: status,
-                    label: `${serviceStatusLabels[status]} (${countByStatus.get(status) ?? 0})`,
-                  })),
+                  { value: "open", label: `Actives (${countByStatusFilter.open})` },
+                  { value: "closed", label: `Passées (${countByStatusFilter.closed})` },
                 ],
               },
             ]}
