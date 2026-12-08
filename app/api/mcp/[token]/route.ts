@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { staffMcpItem } from "@/lib/navigation";
 import { checkRateLimit } from "@/lib/rate-limiter";
 import { verifyMcpToken } from "@/lib/mcp/token";
-import { ToolInputError, mcpTools } from "@/lib/mcp/tools";
+import { ToolInputError, mcpTools, type McpUser } from "@/lib/mcp/tools";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,9 @@ const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const SERVER_INSTRUCTIONS =
   "Outils du staff de Hyori, serveur Minecraft RP (Japon, ère Bakumatsu). " +
   "Pour une question sur un joueur : rechercher_joueur puis fiche_personnage. " +
-  "Pour une question de règle : reglement, et cite l'article. N'invente jamais de règle.";
+  "Pour une question de règle : reglement, et cite l'article. N'invente jamais de règle. " +
+  "Tickets : lister_tickets puis lire_ticket. Historique d'un joueur : sanctions_joueur, " +
+  "notes_staff_joueur, suivi_rp_joueur (puis suivi_rp_groupe pour un groupe).";
 
 type JsonRpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: unknown };
 
@@ -25,7 +27,7 @@ const rpcError = (id: JsonRpcRequest["id"], code: number, message: string) => ({
   error: { code, message },
 });
 
-async function handle(request: JsonRpcRequest, userLabel: string) {
+async function handle(request: JsonRpcRequest, user: McpUser, userLabel: string) {
   const { id, method } = request;
   const params = (request.params ?? {}) as Record<string, unknown>;
 
@@ -56,7 +58,7 @@ async function handle(request: JsonRpcRequest, userLabel: string) {
       const args = (params.arguments ?? {}) as Record<string, unknown>;
       console.info(`[mcp] ${userLabel} → ${tool.name}`);
       try {
-        const text = await tool.run(args);
+        const text = await tool.run(args, user);
         return rpcResult(id, { content: [{ type: "text", text }] });
       } catch (error) {
         if (!(error instanceof ToolInputError)) console.error("[mcp]", tool.name, error);
@@ -92,7 +94,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const requests = batch.filter((r) => r && r.id !== undefined && r.id !== null);
   if (!requests.length) return new Response(null, { status: 202 });
 
-  const responses = await Promise.all(requests.map((r) => handle(r, userLabel)));
+  const responses = await Promise.all(requests.map((r) => handle(r, { id: user.id, role: user.role }, userLabel)));
   return Response.json(Array.isArray(body) ? responses : responses[0]);
 }
 
