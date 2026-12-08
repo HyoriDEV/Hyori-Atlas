@@ -31,6 +31,7 @@ import {
   MagnifyingGlass,
   TerminalWindow,
   Storefront,
+  Robot,
   Image as PhosphorImage,
 } from "@phosphor-icons/react";
 
@@ -96,6 +97,7 @@ const iconMap: Record<NavIconKey, typeof Flag> = {
   image: PhosphorImage,
   terminal: TerminalWindow,
   storefront: Storefront,
+  robot: Robot,
 };
 
 export interface AppShellNavEntry {

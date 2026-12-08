@@ -34,7 +34,8 @@ export type NavIconKey =
   | "kanban"
   | "image"
   | "terminal"
-  | "storefront";
+  | "storefront"
+  | "robot";
 
 export const registrationStatusRank: Record<RegistrationStatus, number> = {
   [RegistrationStatus.REJECTED]: -1,
@@ -359,6 +360,14 @@ export const staffLogsItem: StaffNavItem = {
   fullWidth: true,
 };
 
+export const staffAssistantItem: StaffNavItem = {
+  label: "Assistant",
+  href: "/staff/assistant",
+  iconKey: "robot",
+  roles: allStaffRoles,
+  fullWidth: true,
+};
+
 export const staffStaffTeamItem: StaffNavItem = {
   label: "Équipe staff",
   href: "/staff/staff-team",
@@ -387,12 +396,19 @@ export const staffNavItems: StaffNavItem[] = [
   staffStaffTeamItem,
   staffStatisticsItem,
   staffLogsItem,
+  staffAssistantItem,
   staffSettingsItem,
 ];
 
 export function getStaffNavGroups(role: Role): StaffNavGroup[] {
   const overviewGroup: StaffNavGroup = {
-    items: [staffTicketsItem, staffServicesItem, staffRpTrackingItem, staffAtlasItem],
+    items: [
+      staffTicketsItem,
+      staffServicesItem,
+      staffRpTrackingItem,
+      staffAtlasItem,
+      staffAssistantItem,
+    ],
   };
 
   const backlogStandaloneGroup: StaffNavGroup = {
