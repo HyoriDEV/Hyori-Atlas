@@ -22,8 +22,9 @@ export default async function StaffMcpPage() {
       <Card className="flex flex-col gap-3 p-6 text-sm">
         <p>
           Branche l&apos;Atlas sur ton propre Claude ou ChatGPT. L&apos;IA pourra lire les fiches
-          personnage, le règlement et les guides d&apos;entretien. Lecture seule : elle ne peut rien
-          modifier.
+          personnage, les tickets, les sanctions, les notes staff, le suivi RP, le règlement et les
+          guides d&apos;entretien, avec les mêmes droits que ton rôle sur le site. Lecture seule :
+          elle ne peut rien modifier.
         </p>
         <div className="flex items-center gap-2">
           <code className="bg-muted min-w-0 flex-1 truncate rounded px-2 py-1.5 text-xs">{url}</code>
@@ -48,7 +49,8 @@ export default async function StaffMcpPage() {
         </ol>
         <p className="text-muted-foreground">
           Exemples : « Résume la fiche de Renzō », « Il veut crocheter une serrure, c&apos;est
-          cohérent avec sa fiche ? ». L&apos;IA peut se tromper : vérifie avant de trancher.
+          cohérent avec sa fiche ? », « Résume les tickets ouverts », « Ce joueur a déjà été
+          sanctionné ? ». L&apos;IA peut se tromper : vérifie avant de trancher.
         </p>
       </Card>
 

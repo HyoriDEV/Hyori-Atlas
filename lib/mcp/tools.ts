@@ -4,21 +4,35 @@ import path from "node:path";
 
 import { prisma } from "@/lib/prisma";
 import { SKILL_DEFINITIONS } from "@/lib/character-sheet";
+import { ConversationType, MessageAuthorType, Role, TicketStatus } from "@/lib/generated/prisma/enums";
 import {
   characterSheetStatusLabels,
   characterStatusLabels,
   registrationStatusLabels,
+  rpTrackingStaffRoles,
+  sanctionSourceLabels,
+  sanctionTypeLabels,
+  staffAtlasItem,
+  staffSanctionsItem,
+  ticketStatusLabels,
 } from "@/lib/navigation";
+import { canAccessTicket, ticketAccessWhere } from "@/lib/ticket-access";
 
 // Outils MCP exposés au staff. Lecture seule : aucune écriture en base.
+// Chaque outil applique les mêmes droits par rôle que les pages du site.
 
 type ToolArgs = Record<string, unknown>;
+
+export interface McpUser {
+  id: string;
+  role: Role;
+}
 
 export interface McpTool {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
-  run: (args: ToolArgs) => Promise<string>;
+  run: (args: ToolArgs, user: McpUser) => Promise<string>;
 }
 
 export class ToolInputError extends Error {}
@@ -181,6 +195,224 @@ async function getInterviewGuides() {
   return parts.length ? parts.join("\n\n---\n\n") : "Guides d'entretien indisponibles.";
 }
 
+// --- helpers communs -------------------------------------------------------
+
+const MAX_MESSAGES = 40;
+const MAX_MESSAGE_CHARS = 1500;
+
+function requireRoles(user: McpUser, roles: Role[]) {
+  if (!roles.includes(user.role)) throw new ToolInputError("Ton rôle n'a pas accès à cette donnée.");
+}
+
+const formatDate = (date: Date) =>
+  date.toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" });
+
+const messageSelect = {
+  authorType: true,
+  body: true,
+  imageUrl: true,
+  linkLabel: true,
+  createdAt: true,
+  author: { select: { minecraftUsername: true, discordDisplayName: true, discordUsername: true } },
+} as const;
+
+type MessageRow = {
+  authorType: MessageAuthorType;
+  body: string | null;
+  imageUrl: string | null;
+  linkLabel: string | null;
+  createdAt: Date;
+  author: { minecraftUsername: string | null; discordDisplayName: string; discordUsername: string } | null;
+};
+
+// Derniers messages d'une conversation, du plus ancien au plus récent.
+async function readConversation(conversationId: string) {
+  const rows: MessageRow[] = await prisma.conversationMessage.findMany({
+    where: { conversationId, deletedAt: null },
+    orderBy: { createdAt: "desc" },
+    take: MAX_MESSAGES,
+    select: messageSelect,
+  });
+  if (!rows.length) return "(aucun message)";
+
+  const lines = rows.reverse().map((m) => {
+    const who =
+      m.authorType === MessageAuthorType.SYSTEM
+        ? "Système"
+        : `${m.author ? playerName(m.author) : "Inconnu"} (${m.authorType === MessageAuthorType.STAFF ? "staff" : "joueur"})`;
+    let text = m.body ? htmlToText(m.body) : "";
+    if (text.length > MAX_MESSAGE_CHARS) text = `${text.slice(0, MAX_MESSAGE_CHARS)}…`;
+    if (m.imageUrl) text += " [image]";
+    if (m.linkLabel) text += ` [lien : ${m.linkLabel}]`;
+    return `[${formatDate(m.createdAt)}] ${who} : ${text.trim()}`;
+  });
+  const note = rows.length === MAX_MESSAGES ? `(${MAX_MESSAGES} derniers messages)\n` : "";
+  return note + lines.join("\n");
+}
+
+// --- tickets ---------------------------------------------------------------
+
+async function listTickets(args: ToolArgs, user: McpUser) {
+  const statut = typeof args.statut === "string" ? args.statut : "ouverts";
+  const playerId = typeof args.id_joueur === "string" ? args.id_joueur.trim() : "";
+
+  const tickets = await prisma.ticket.findMany({
+    where: {
+      AND: [
+        ticketAccessWhere(user),
+        statut === "archives"
+          ? { status: TicketStatus.ARCHIVED }
+          : statut === "tous"
+            ? {}
+            : { status: { not: TicketStatus.ARCHIVED } },
+        playerId ? { playerId } : {},
+      ],
+    },
+    orderBy: { lastMessageAt: "desc" },
+    take: 25,
+    include: {
+      player: { select: { minecraftUsername: true, discordDisplayName: true, discordUsername: true } },
+    },
+  });
+
+  if (!tickets.length) return "Aucun ticket trouvé (ou aucun accessible avec ton rôle).";
+
+  return tickets
+    .map(
+      (t) =>
+        `- « ${t.subject} » (id ticket : ${t.id}) — ${playerName(t.player)} — ${t.categoryName}${t.subcategoryName ? ` / ${t.subcategoryName}` : ""} — ${ticketStatusLabels[t.status]}${t.suspendedAt ? " (suspendu)" : ""} — dernier message ${formatDate(t.lastMessageAt)}`
+    )
+    .join("\n");
+}
+
+async function readTicket(args: ToolArgs, user: McpUser) {
+  const id = requireString(args, "id_ticket");
+  if (!(await canAccessTicket(user, id))) {
+    return `Ticket « ${id} » introuvable ou non accessible avec ton rôle.`;
+  }
+  const ticket = await prisma.ticket.findUniqueOrThrow({
+    where: { id },
+    include: {
+      player: { select: { minecraftUsername: true, discordDisplayName: true, discordUsername: true } },
+    },
+  });
+
+  return [
+    `# Ticket : ${ticket.subject}`,
+    `Joueur : ${playerName(ticket.player)} · Catégorie : ${ticket.categoryName}${ticket.subcategoryName ? ` / ${ticket.subcategoryName}` : ""}`,
+    `Statut : ${ticketStatusLabels[ticket.status]}${ticket.suspendedAt ? " (suspendu)" : ""} · Ouvert le ${formatDate(ticket.createdAt)}`,
+    `\n## Messages\n${await readConversation(ticket.conversationId)}`,
+  ].join("\n");
+}
+
+// --- sanctions et notes staff ----------------------------------------------
+
+async function playerSanctions(args: ToolArgs, user: McpUser) {
+  requireRoles(user, staffSanctionsItem.roles);
+  const id = requireString(args, "id_joueur");
+  const sanctions = await prisma.sanction.findMany({
+    where: { userId: id },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!sanctions.length) return "Aucune sanction pour ce joueur.";
+
+  const now = new Date();
+  return sanctions
+    .map((s) => {
+      const state = s.revokedAt
+        ? `révoquée le ${formatDate(s.revokedAt)}${s.revokedByName ? ` par ${s.revokedByName}` : ""}`
+        : s.expiresAt && s.expiresAt <= now
+          ? `expirée le ${formatDate(s.expiresAt)}`
+          : s.expiresAt
+            ? `active jusqu'au ${formatDate(s.expiresAt)}`
+            : "active";
+      return `- ${sanctionTypeLabels[s.type]} du ${formatDate(s.createdAt)} (${sanctionSourceLabels[s.source]}${s.issuedByName ? `, par ${s.issuedByName}` : ""}) — ${state}\n  Motif : ${s.reason}`;
+    })
+    .join("\n");
+}
+
+async function playerStaffNotes(args: ToolArgs, user: McpUser) {
+  requireRoles(user, staffAtlasItem.roles);
+  const id = requireString(args, "id_joueur");
+  const notes = await prisma.staffNote.findMany({
+    where: { playerId: id },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    include: {
+      author: { select: { minecraftUsername: true, discordDisplayName: true, discordUsername: true } },
+    },
+  });
+  if (!notes.length) return "Aucune note staff pour ce joueur.";
+
+  return notes
+    .map(
+      (n) =>
+        `- [${formatDate(n.createdAt)}] ${n.author ? playerName(n.author) : "Auteur supprimé"} : ${n.body}`
+    )
+    .join("\n");
+}
+
+// --- suivi RP --------------------------------------------------------------
+
+async function playerRpTracking(args: ToolArgs, user: McpUser) {
+  requireRoles(user, rpTrackingStaffRoles);
+  const id = requireString(args, "id_joueur");
+
+  const [individual, groups] = await Promise.all([
+    prisma.conversationMember.findFirst({
+      where: {
+        userId: id,
+        conversation: { type: ConversationType.RP_TRACKING, rpTrackingGroup: null },
+      },
+      orderBy: { joinedAt: "asc" },
+      select: { conversationId: true },
+    }),
+    prisma.rpTrackingGroupMember.findMany({
+      where: { userId: id },
+      select: { group: { select: { id: true, name: true } } },
+    }),
+  ]);
+
+  const groupLines = groups.length
+    ? groups.map((g) => `- ${g.group.name} (id groupe : ${g.group.id})`).join("\n")
+    : "Aucun groupe.";
+
+  return [
+    `## Suivi RP individuel\n${individual ? await readConversation(individual.conversationId) : "Pas de suivi RP individuel."}`,
+    `\n## Groupes de suivi RP\n${groupLines}`,
+  ].join("\n");
+}
+
+async function groupRpTracking(args: ToolArgs, user: McpUser) {
+  requireRoles(user, rpTrackingStaffRoles);
+  const id = requireString(args, "id_groupe");
+  const group = await prisma.rpTrackingGroup.findUnique({
+    where: { id },
+    include: {
+      members: {
+        include: {
+          user: { select: { minecraftUsername: true, discordDisplayName: true, discordUsername: true } },
+          characterSheet: { select: { name: true } },
+        },
+      },
+    },
+  });
+  if (!group) return `Aucun groupe de suivi RP avec l'id « ${id} ».`;
+
+  const members = group.members
+    .map((m) => `- ${playerName(m.user)}${m.characterSheet ? ` (${m.characterSheet.name})` : ""}`)
+    .join("\n");
+
+  return [
+    `# Groupe de suivi RP : ${group.name}`,
+    group.description ? htmlToText(group.description) : null,
+    `\n## Membres\n${members || "Aucun membre."}`,
+    `\n## Messages\n${await readConversation(group.conversationId)}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 // --- registre --------------------------------------------------------------
 
 export const mcpTools: McpTool[] = [
@@ -221,5 +453,73 @@ export const mcpTools: McpTool[] = [
     description: "Guides d'entretien whitelist (nouveaux et anciens joueurs).",
     inputSchema: { type: "object", properties: {} },
     run: getInterviewGuides,
+  },
+  {
+    name: "lister_tickets",
+    description:
+      "Liste les tickets visibles avec ton rôle (25 max, du plus récent au plus ancien). Filtre par statut et par joueur (id via rechercher_joueur).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        statut: {
+          type: "string",
+          enum: ["ouverts", "archives", "tous"],
+          description: "Par défaut : ouverts",
+        },
+        id_joueur: { type: "string", description: "Optionnel : id du joueur" },
+      },
+    },
+    run: listTickets,
+  },
+  {
+    name: "lire_ticket",
+    description: "Contenu d'un ticket : infos et 40 derniers messages. Respecte les droits de ton rôle.",
+    inputSchema: {
+      type: "object",
+      properties: { id_ticket: { type: "string", description: "Id du ticket (via lister_tickets)" } },
+      required: ["id_ticket"],
+    },
+    run: readTicket,
+  },
+  {
+    name: "sanctions_joueur",
+    description: "Historique des sanctions d'un joueur : type, motif, auteur, active, expirée ou révoquée.",
+    inputSchema: {
+      type: "object",
+      properties: { id_joueur: { type: "string", description: "Id du joueur (via rechercher_joueur)" } },
+      required: ["id_joueur"],
+    },
+    run: playerSanctions,
+  },
+  {
+    name: "notes_staff_joueur",
+    description: "Notes internes du staff sur un joueur (Atlas des joueurs).",
+    inputSchema: {
+      type: "object",
+      properties: { id_joueur: { type: "string", description: "Id du joueur (via rechercher_joueur)" } },
+      required: ["id_joueur"],
+    },
+    run: playerStaffNotes,
+  },
+  {
+    name: "suivi_rp_joueur",
+    description:
+      "Suivi RP individuel d'un joueur (40 derniers messages) et liste de ses groupes de suivi RP.",
+    inputSchema: {
+      type: "object",
+      properties: { id_joueur: { type: "string", description: "Id du joueur (via rechercher_joueur)" } },
+      required: ["id_joueur"],
+    },
+    run: playerRpTracking,
+  },
+  {
+    name: "suivi_rp_groupe",
+    description: "Groupe de suivi RP : description, membres et 40 derniers messages.",
+    inputSchema: {
+      type: "object",
+      properties: { id_groupe: { type: "string", description: "Id du groupe (via suivi_rp_joueur)" } },
+      required: ["id_groupe"],
+    },
+    run: groupRpTracking,
   },
 ];
