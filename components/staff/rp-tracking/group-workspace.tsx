@@ -103,7 +103,7 @@ export function GroupWorkspace({
       </Tabs>
 
       {activeTab === "narration" ? (
-        <div className="bg-card min-h-0 flex-1 overflow-hidden rounded-lg border">
+        <div className="bg-card flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border">
           <GroupChapterWorkspace groupId={group.id} initialChapters={group.chapters} />
         </div>
       ) : (
