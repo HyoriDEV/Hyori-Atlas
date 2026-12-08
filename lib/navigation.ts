@@ -360,9 +360,9 @@ export const staffLogsItem: StaffNavItem = {
   fullWidth: true,
 };
 
-export const staffAssistantItem: StaffNavItem = {
-  label: "Assistant",
-  href: "/staff/assistant",
+export const staffMcpItem: StaffNavItem = {
+  label: "Connecteur IA",
+  href: "/staff/mcp",
   iconKey: "robot",
   roles: allStaffRoles,
   fullWidth: true,
@@ -396,7 +396,7 @@ export const staffNavItems: StaffNavItem[] = [
   staffStaffTeamItem,
   staffStatisticsItem,
   staffLogsItem,
-  staffAssistantItem,
+  staffMcpItem,
   staffSettingsItem,
 ];
 
@@ -407,7 +407,7 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
       staffServicesItem,
       staffRpTrackingItem,
       staffAtlasItem,
-      staffAssistantItem,
+      staffMcpItem,
     ],
   };
 

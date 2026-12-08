@@ -57,7 +57,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 
-# Docs lus à l'exécution (guide d'entretien, assistant staff)
+# Docs lus à l'exécution (guide d'entretien, connecteur IA)
 COPY --from=builder --chown=nextjs:nodejs /app/docs ./docs
 
 # Copy all node_modules from builder to provide Prisma CLI and all its dependencies (effect, etc.)
