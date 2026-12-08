@@ -222,7 +222,7 @@ export function GroupChapterWorkspace({
     <div className="flex h-full min-h-0 flex-1 overflow-hidden">
       {/* Barre latérale des chapitres */}
       {isSidebarOpen && (
-        <aside className="border-border bg-card/60 flex w-full shrink-0 flex-col transition-all md:w-72 md:border-r">
+        <aside className="border-border bg-card/60 flex min-h-0 w-full shrink-0 flex-col transition-all md:w-72 md:border-r">
           <div className="border-border flex shrink-0 items-center justify-between border-b p-3">
             <div className="flex items-center gap-2">
               <BookBookmark className="text-primary size-4" />
@@ -368,7 +368,7 @@ export function GroupChapterWorkspace({
       )}
 
       {/* Éditeur de chapitre */}
-      <main className={cn("bg-background min-h-0 flex-1 overflow-hidden", isSidebarOpen && "max-md:hidden")}>
+      <main className={cn("bg-background flex min-h-0 flex-1 flex-col overflow-hidden", isSidebarOpen && "max-md:hidden")}>
         {selectedChapter ? (
           <ChapterEditor
             key={selectedChapter.id}
