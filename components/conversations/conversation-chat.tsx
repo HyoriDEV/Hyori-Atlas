@@ -29,6 +29,7 @@ import {
 } from "@phosphor-icons/react";
 
 import { cn } from "@/lib/utils";
+import { useConversationTyping } from "@/components/conversations/use-conversation-typing";
 import { uploadConversationImage } from "@/lib/actions/upload-actions";
 import { validateImageFile } from "@/lib/upload-config";
 import {
@@ -59,6 +60,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+
+const typingNameList = new Intl.ListFormat("fr");
 
 function hasCoarsePrimaryPointer() {
   return window.matchMedia("(pointer: coarse)").matches;
@@ -147,6 +150,7 @@ export function ConversationChat({
   });
   const [isChatDisabled, setIsChatDisabled] = useState(disabled);
   const [body, setBody] = useState("");
+  const [typing, setTyping] = useState<{ streamUrl: string; names: string[] }>();
   const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
   const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -214,9 +218,24 @@ export function ConversationChat({
     setIsChatDisabled(disabled);
   }
 
+  const streamUrl = `/api/conversations/${conversationId}/stream${viewerIsStaff ? "?asStaff=1" : ""}`;
+  const { reportTyping, stopTyping } = useConversationTyping(streamUrl, isChatDisabled);
+  const typingNames = typing?.streamUrl === streamUrl ? typing.names : [];
+  const useTypingCount = typingNames.length > 3 || new Set(typingNames).size < typingNames.length;
+  const typingSubject = useTypingCount
+    ? `${typingNames.length} personnes`
+    : typingNameList.format(typingNames);
+  const typingVerb =
+    typingNames.length === 1 ? "est en train d’écrire…" : "sont en train d’écrire…";
+
   useEffect(() => {
-    const streamPath = `/api/conversations/${conversationId}/stream`;
-    const eventSource = new EventSource(viewerIsStaff ? `${streamPath}?asStaff=1` : streamPath);
+    const eventSource = new EventSource(streamUrl);
+    eventSource.addEventListener("typing", (event: MessageEvent<string>) => {
+      setTyping({ streamUrl, names: JSON.parse(event.data) });
+    });
+    eventSource.onerror = () => {
+      setTyping((current) => (current?.streamUrl === streamUrl ? undefined : current));
+    };
     eventSource.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
@@ -292,7 +311,7 @@ export function ConversationChat({
       }
     };
     return () => eventSource.close();
-  }, [conversationId, viewerId, viewerIsStaff, refreshOnNewMessage, router]);
+  }, [streamUrl, conversationId, viewerId, viewerIsStaff, refreshOnNewMessage, router]);
 
   useEffect(() => {
     function handleVisibilityOrFocus() {
@@ -751,6 +770,7 @@ export function ConversationChat({
     const savedBody = body;
     const savedImageUrl = pendingImageUrl;
 
+    stopTyping();
     setBody("");
     setPendingImageUrl(null);
     if (textareaRef.current) {
@@ -1720,7 +1740,12 @@ export function ConversationChat({
             <textarea
               ref={textareaRef}
               value={body}
-              onChange={(event) => setBody(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setBody(value);
+                reportTyping(Boolean(value.trim()));
+              }}
+              onBlur={stopTyping}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder="Écrire un message..."
@@ -1729,6 +1754,24 @@ export function ConversationChat({
               className="placeholder:text-muted-foreground/60 min-h-[38px] w-full resize-none border-0 bg-transparent p-0 text-sm leading-relaxed outline-none focus:outline-none focus-visible:ring-0 md:text-sm"
               disabled={isUploading}
             />
+          </div>
+
+          <div
+            role="status"
+            className="text-muted-foreground flex h-5 min-w-0 items-center gap-1 px-3 text-xs"
+            title={typingSubject ? `${typingSubject} ${typingVerb}` : undefined}
+          >
+            {typingSubject && (
+              <>
+                <span aria-hidden="true" className="mr-1 flex shrink-0 gap-0.5">
+                  <span className="size-1 rounded-full bg-current motion-safe:animate-bounce" />
+                  <span className="size-1 rounded-full bg-current motion-safe:animate-bounce motion-safe:[animation-delay:120ms]" />
+                  <span className="size-1 rounded-full bg-current motion-safe:animate-bounce motion-safe:[animation-delay:240ms]" />
+                </span>
+                <span className="truncate font-medium">{typingSubject}</span>{" "}
+                <span className="shrink-0">{typingVerb}</span>
+              </>
+            )}
           </div>
 
           <div className="border-border/40 bg-muted/15 flex items-center justify-between gap-2 border-t px-2.5 py-2">
