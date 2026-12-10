@@ -1,21 +1,28 @@
 import { getCurrentUser } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { subscribe } from "@/lib/services/conversation-events";
-import { ConversationType, MessageAuthorType } from "@/lib/generated/prisma/enums";
+import {
+  getConversationTypingNames,
+  setConversationTyping,
+  subscribe,
+} from "@/lib/services/conversation-events";
+import {
+  ConversationType,
+  MessageAuthorType,
+  RegistrationStatus,
+  TicketStatus,
+} from "@/lib/generated/prisma/enums";
 import type {
   ConversationEventPayload,
   SerializedConversationMessage,
 } from "@/lib/services/conversation-events";
 import { canAccessConversationAsStaff } from "@/lib/ticket-access";
 import { isServiceEnabledForPlayers } from "@/lib/service-request-access";
+import { isServiceRequestClosed } from "@/lib/service-requests";
+import { getGlobalSettings } from "@/lib/services/settings-service";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(
-  request: Request,
-  { params }: { params: Promise<{ conversationId: string }> }
-) {
-  const { conversationId } = await params;
+async function getStreamAccess(request: Request, conversationId: string) {
   const user = await getCurrentUser();
 
   if (!user) {
@@ -24,10 +31,13 @@ export async function GET(
 
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
-    include: {
-      serviceRequest: { select: { type: true } },
+    select: {
+      type: true,
+      ticket: { select: { status: true } },
+      serviceRequest: { select: { type: true, status: true } },
       members: {
         where: { userId: user.id },
+        select: { userId: true },
       },
     },
   });
@@ -56,6 +66,61 @@ export async function GET(
     return new Response(null, { status: 404 });
   }
 
+  return { user, conversation, isMember, hasStaffAccess, staffView, playerServiceType };
+}
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ conversationId: string }> }
+) {
+  // A cross-origin form cannot set this header. No draft text is transferred.
+  const signal = /^(active|idle):([0-9a-f]{32})$/.exec(request.headers.get("X-Atlas-Typing") ?? "");
+  if (!signal) return new Response(null, { status: 400 });
+
+  const { conversationId } = await params;
+  const access = await getStreamAccess(request, conversationId);
+  if (access instanceof Response) return access;
+  const { user, conversation, isMember, hasStaffAccess, staffView } = access;
+  const active = signal[1] === "active";
+  const asStaff = staffView && hasStaffAccess;
+
+  if ((staffView && !asStaff) || (!asStaff && !isMember)) {
+    return new Response(null, { status: 403 });
+  }
+  if (
+    active &&
+    (conversation.ticket?.status === TicketStatus.ARCHIVED ||
+      (conversation.serviceRequest && isServiceRequestClosed(conversation.serviceRequest.status)) ||
+      (!asStaff &&
+        (user.registrationStatus === RegistrationStatus.REJECTED ||
+          (conversation.type === ConversationType.RP_TRACKING &&
+            !(await getGlobalSettings()).rpTrackingAccessEnabled))))
+  ) {
+    return new Response(null, { status: 403 });
+  }
+
+  setConversationTyping(
+    conversationId,
+    {
+      userId: user.id,
+      name: user.minecraftUsername ?? user.discordDisplayName,
+      authorType: asStaff ? MessageAuthorType.STAFF : MessageAuthorType.PLAYER,
+    },
+    signal[2],
+    active
+  );
+  return new Response(null, { status: 204 });
+}
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ conversationId: string }> }
+) {
+  const { conversationId } = await params;
+  const access = await getStreamAccess(request, conversationId);
+  if (access instanceof Response) return access;
+  const { user, hasStaffAccess, staffView, playerServiceType } = access;
+
   const encoder = new TextEncoder();
   let unsubscribe: (() => void) | null = null;
   let keepAliveInterval: ReturnType<typeof setInterval> | null = null;
@@ -63,7 +128,8 @@ export async function GET(
   function anonymizeStaffMessage(
     msg: SerializedConversationMessage
   ): SerializedConversationMessage {
-    if (msg.authorType !== MessageAuthorType.STAFF || (user && msg.authorId === user.id)) return msg;
+    if (msg.authorType !== MessageAuthorType.STAFF || (user && msg.authorId === user.id))
+      return msg;
     return {
       ...msg,
       authorId: null,
@@ -78,9 +144,24 @@ export async function GET(
   const stream = new ReadableStream({
     start(controller) {
       controller.enqueue(encoder.encode(": connected\n\n"));
+      let previousTyping: string | undefined;
 
       function sendEvent(event: ConversationEventPayload) {
         try {
+          if ("type" in event && event.type === "TYPING") {
+            const names = getConversationTypingNames(
+              conversationId,
+              user.id,
+              hasStaffAccess && staffView
+            );
+            const data = JSON.stringify(names);
+            if (data !== previousTyping) {
+              controller.enqueue(encoder.encode(`event: typing\ndata: ${data}\n\n`));
+              previousTyping = data;
+            }
+            return;
+          }
+
           let payload = event;
           if (!hasStaffAccess) {
             if ("type" in payload) {
@@ -100,7 +181,7 @@ export async function GET(
       }
 
       let pendingEvents = Promise.resolve();
-      unsubscribe = subscribe(conversationId, (event) => {
+      function dispatchEvent(event: ConversationEventPayload) {
         if (!playerServiceType) {
           sendEvent(event);
           return;
@@ -111,8 +192,12 @@ export async function GET(
           .then(async () => {
             if (await isServiceEnabledForPlayers(playerServiceType)) sendEvent(event);
           })
-          .catch((error) => console.warn("[ServiceStream] Vérification de l'accès impossible", error));
-      });
+          .catch((error) =>
+            console.warn("[ServiceStream] Vérification de l'accès impossible", error)
+          );
+      }
+      unsubscribe = subscribe(conversationId, dispatchEvent);
+      sendEvent({ type: "TYPING" });
 
       // Keep connection alive through reverse proxies (e.g. Nginx default 60s timeout)
       keepAliveInterval = setInterval(() => {

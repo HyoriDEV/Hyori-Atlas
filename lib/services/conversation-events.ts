@@ -1,4 +1,18 @@
-import type { MessageAuthorType, TicketStatus } from "@/lib/generated/prisma/enums";
+import { MessageAuthorType, type TicketStatus } from "@/lib/generated/prisma/enums";
+
+type TypingParticipant = {
+  userId: string;
+  name: string;
+  authorType: typeof MessageAuthorType.PLAYER | typeof MessageAuthorType.STAFF;
+};
+
+type TypingPresence = {
+  participant: TypingParticipant;
+  sessionId: string;
+  expiration: ReturnType<typeof setTimeout>;
+};
+
+const TYPING_TIMEOUT_MS = 7000;
 
 export interface SerializedConversationMessageVersion {
   id: string;
@@ -30,12 +44,14 @@ export type ConversationEventPayload =
   | { type: "UPDATE"; message: SerializedConversationMessage }
   | { type: "DELETE"; messageId: string; conversationId: string; deletedAt?: string }
   | { type: "STATUS_CHANGE"; status: TicketStatus; conversationId?: string }
+  | { type: "TYPING" }
   | SerializedConversationMessage;
 
 type Subscriber = (event: ConversationEventPayload) => void;
 
 const globalForConversation = globalThis as unknown as {
   conversationSubscribers?: Map<string, Set<Subscriber>>;
+  conversationTyping?: Map<string, Map<string, TypingPresence>>;
 };
 
 if (!globalForConversation.conversationSubscribers) {
@@ -43,6 +59,63 @@ if (!globalForConversation.conversationSubscribers) {
 }
 
 const subscribersByConversationId = globalForConversation.conversationSubscribers;
+const typingByConversationId = (globalForConversation.conversationTyping ??= new Map<
+  string,
+  Map<string, TypingPresence>
+>());
+
+export function getConversationTypingNames(
+  conversationId: string,
+  viewerId: string,
+  viewerIsStaff: boolean
+): string[] {
+  const participants = typingByConversationId.get(conversationId);
+  if (!participants) return [];
+
+  return Array.from(participants.values())
+    .map(({ participant }) => participant)
+    .filter(({ userId }) => userId !== viewerId)
+    .map(({ authorType, name }) =>
+      authorType === MessageAuthorType.STAFF && !viewerIsStaff ? "Le staff" : name
+    );
+}
+
+export function setConversationTyping(
+  conversationId: string,
+  participant: TypingParticipant,
+  sessionId: string,
+  active: boolean
+): void {
+  const participants =
+    typingByConversationId.get(conversationId) ?? new Map<string, TypingPresence>();
+  const previous = participants.get(participant.userId);
+
+  function stop() {
+    const presence = participants.get(participant.userId);
+    if (!presence || presence.sessionId !== sessionId) return;
+    clearTimeout(presence.expiration);
+    participants.delete(participant.userId);
+    if (participants.size === 0) typingByConversationId.delete(conversationId);
+    publish(conversationId, { type: "TYPING" });
+  }
+
+  if (!active) {
+    stop();
+    return;
+  }
+
+  clearTimeout(previous?.expiration);
+  const expiration = setTimeout(stop, TYPING_TIMEOUT_MS);
+  participants.set(participant.userId, { participant, sessionId, expiration });
+  typingByConversationId.set(conversationId, participants);
+  if (
+    !previous ||
+    previous.participant.name !== participant.name ||
+    previous.participant.authorType !== participant.authorType
+  ) {
+    publish(conversationId, { type: "TYPING" });
+  }
+}
 
 export function subscribe(conversationId: string, fn: Subscriber): () => void {
   const existing = subscribersByConversationId.get(conversationId);
