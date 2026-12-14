@@ -18,12 +18,15 @@ async function handle(request: Request, { params }: Context) {
       const data = await readJsonBody(request);
       if (!data || typeof data.sheetId !== "string" || typeof data.id !== "string")
         return jsonError("Sélection invalide.", 400);
+      const admin = parseMinecraftUuid(data.adminUuid);
+      if (data.adminUuid !== undefined && !admin) return jsonError("Administrateur invalide.", 400);
       await changeWardrobe(
         user.id,
         "Minecraft",
         data.sheetId,
         { action: data.id ? "apply" : "reset", id: data.id },
-        uuid
+        uuid,
+        admin ?? undefined
       );
     }
     const result = await wardrobe(user.id, false);

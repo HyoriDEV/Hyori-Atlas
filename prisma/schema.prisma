@@ -828,6 +828,7 @@ model BdaAttachment {
 }
 
 model GlobalSettings {
+  wardrobeLimit Int @default(10)
   wardrobeEnabled Boolean @default(false)
   id                         String    @id @default("global")
   registrationEnabled        Boolean   @default(true)

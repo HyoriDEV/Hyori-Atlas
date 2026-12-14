@@ -62,10 +62,7 @@ export default async function StaffWardrobe({
         ← Paramètres
       </a>
       <h1 className="font-heading text-2xl font-semibold">Administration des skins</h1>
-      <p className="text-muted-foreground text-sm">
-        La suspension bloque Atlas et Minecraft et restaure le skin officiel. La fermeture du module
-        web laisse les permissions en jeu intactes.
-      </p>
+
       <form className="flex gap-2">
         <Input
           name="q"

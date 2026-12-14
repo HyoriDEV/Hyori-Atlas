@@ -10,6 +10,7 @@ import {
   FloppyDisk,
   ClockCounterClockwise,
   UsersThree,
+  TShirt,
   Scroll,
   Hourglass,
   Article,
@@ -271,12 +272,6 @@ export function SettingsForm({
             </SettingsCard>
             <SettingsCard title="Jeu de rôle" icon={Scroll}>
               <SettingRow
-                name="wardrobeEnabled"
-                label="Garde-robe sur Atlas"
-                detail="Ouvre les imports et la gestion web à tous les joueurs whitelistés. En jeu, la permission hyori.skin.use reste indépendante."
-                defaultChecked={defaultValues.wardrobeEnabled}
-              />
-              <SettingRow
                 name="rpTrackingAccessEnabled"
                 label="Accès au suivi RP"
                 defaultChecked={defaultValues.rpTrackingAccessEnabled}
@@ -291,6 +286,33 @@ export function SettingsForm({
                 label="Soumission de rapports BDA"
                 defaultChecked={defaultValues.bdaReportSubmissionEnabled}
               />
+            </SettingsCard>
+            <SettingsCard title="Garde-robe" icon={TShirt}>
+              <SettingRow
+                name="wardrobeEnabled"
+                label="Accès sur Atlas"
+                defaultChecked={defaultValues.wardrobeEnabled}
+              />
+              <div className="flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
+                <label className="text-sm font-medium" htmlFor="wardrobeLimit">
+                  Skins par personnage
+                </label>
+                <Input
+                  type="number"
+                  id="wardrobeLimit"
+                  name="wardrobeLimit"
+                  className="w-24"
+                  min={1}
+                  max={2147483647}
+                  required
+                  defaultValue={defaultValues.wardrobeLimit}
+                />
+              </div>
+              <div className="px-4 py-3 sm:px-5">
+                <a href="/staff/settings/wardrobe" className="text-sm underline underline-offset-4">
+                  Gérer les skins
+                </a>
+              </div>
             </SettingsCard>
           </div>
           <div hidden={active !== "services"}>

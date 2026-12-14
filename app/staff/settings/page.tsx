@@ -36,7 +36,6 @@ export default async function SettingsPage() {
         </p>
       </header>
 
-      <a className="text-sm underline underline-offset-4" href="/staff/settings/wardrobe">Gérer les skins et consulter l’historique</a>
       <SettingsForm
         defaultValues={settings}
         initialDiscordTemplates={discordTemplates}

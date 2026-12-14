@@ -5,7 +5,6 @@ import { enqueuePluginAction } from "./plugin-action-service";
 
 export class WardrobeError extends Error {}
 type Tx = Prisma.TransactionClient;
-export const limit = 10;
 const skinFields = {
   id: true,
   name: true,
@@ -19,15 +18,13 @@ const skinFields = {
 
 export async function wardrobe(userId: string, web: boolean, db: Tx = prisma) {
   // The web switch never gates the authenticated Minecraft routes.
-  if (
-    web &&
-    !(
-      await db.globalSettings.findUnique({
+  const settings = web
+    ? await db.globalSettings.findUnique({
         where: { id: "global" },
-        select: { wardrobeEnabled: true },
+        select: { wardrobeEnabled: true, wardrobeLimit: true },
       })
-    )?.wardrobeEnabled
-  )
+    : null;
+  if (web && !settings?.wardrobeEnabled)
     throw new WardrobeError("La garde-robe est fermée sur Atlas.");
   const user = await db.user.findUnique({
     where: { id: userId },
@@ -53,6 +50,7 @@ export async function wardrobe(userId: string, web: boolean, db: Tx = prisma) {
   });
   if (!sheet) throw new WardrobeError("Aucun personnage actif.");
   return {
+    limit: settings?.wardrobeLimit ?? 0,
     uuid: user.minecraftUuid,
     user,
     sheetId: sheet.id,
@@ -86,11 +84,12 @@ export async function changeWardrobe(
   source: Source,
   sheetId: string,
   change: Change,
-  expectedUuid?: string
+  expectedUuid?: string,
+  adminUuid?: string
 ) {
   return prisma.$transaction(async (db) => {
     await lock(db, userId);
-    const { uuid, skins, sheetId: current } = await wardrobe(userId, source === "Atlas", db);
+    const { uuid, skins, limit, sheetId: current } = await wardrobe(userId, source === "Atlas", db);
     if (current !== sheetId || (expectedUuid && uuid !== expectedUuid))
       throw new WardrobeError("Personnage modifié. Rouvre la garde-robe.");
     const target = "id" in change ? skins.find((s) => s.id === change.id) : undefined;
@@ -99,6 +98,8 @@ export async function changeWardrobe(
     let sync = false;
     let addedId: string | undefined;
     const action = change.action;
+    if (source === "Atlas" && (action === "apply" || action === "reset"))
+      throw new WardrobeError("Action réservée au jeu.");
     if ("id" in change && action !== "reset" && !target)
       throw new WardrobeError("Skin introuvable.");
     if (action === "rename" || action === "upload") {
@@ -122,10 +123,10 @@ export async function changeWardrobe(
     } else if (action === "rename") {
       await db.wardrobeSkin.update({ where: { id: change.id }, data: { name: change.name } });
     } else if (action === "delete") {
-      sync = !!target?.active;
+      if (target?.active) throw new WardrobeError("Retire ce skin en jeu avant de le supprimer.");
       await db.wardrobeSkin.delete({ where: { id: change.id } });
     } else {
-      if (action === "apply" && !target?.active) {
+      if (action === "apply" && !target?.active && !adminUuid) {
         const last = await db.wardrobeEvent.findFirst({
           where: { userId, action: "apply" },
           orderBy: { createdAt: "desc" },
@@ -141,7 +142,16 @@ export async function changeWardrobe(
         await db.wardrobeSkin.update({ where: { id: change.id }, data: { active: true } });
       sync = true;
     }
-    await db.wardrobeEvent.create({ data: { userId, sheetId, source, action, name } });
+    await db.wardrobeEvent.create({
+      data: {
+        userId,
+        sheetId,
+        source: adminUuid ? "Staff en jeu" : source,
+        actorId: adminUuid,
+        action,
+        name,
+      },
+    });
     if (sync) await enqueuePluginAction("SKIN_UPDATE", uuid, {}, db);
     return addedId;
   });

@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { WarningCircle } from "@phosphor-icons/react";
 
 interface CharacterSkinPreviewProps {
+  compact?: boolean;
   exactTexture?: boolean;
   username?: string | null;
   skinUrl?: string | null;
@@ -16,6 +17,7 @@ export function CharacterSkinPreview({
   username,
   skinUrl,
   model,
+  compact,
   exactTexture,
 }: CharacterSkinPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -162,14 +164,16 @@ export function CharacterSkinPreview({
           )}
         </div>
 
-        <div className="border-border bg-muted/40 text-muted-foreground flex items-start gap-2.5 rounded-md border p-3">
-          <WarningCircle className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-          <p className="text-xs leading-relaxed">
-            Ton skin doit respecter l&apos;univers et le lore du serveur. Les anachronismes
-            (vêtements modernes, accessoires contemporains) ainsi que les apparences fantaisistes ou
-            surnaturelles sont refusés.
-          </p>
-        </div>
+        {!compact && (
+          <div className="border-border bg-muted/40 text-muted-foreground flex items-start gap-2.5 rounded-md border p-3">
+            <WarningCircle className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+            <p className="text-xs leading-relaxed">
+              Ton skin doit respecter l&apos;univers et le lore du serveur. Les anachronismes
+              (vêtements modernes, accessoires contemporains) ainsi que les apparences fantaisistes
+              ou surnaturelles sont refusés.
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
