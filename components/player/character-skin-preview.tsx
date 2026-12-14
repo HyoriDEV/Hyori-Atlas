@@ -6,12 +6,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { WarningCircle } from "@phosphor-icons/react";
 
 interface CharacterSkinPreviewProps {
+  exactTexture?: boolean;
   username?: string | null;
   skinUrl?: string | null;
   model?: "classic" | "slim" | string | null;
 }
 
-export function CharacterSkinPreview({ username, skinUrl, model }: CharacterSkinPreviewProps) {
+export function CharacterSkinPreview({
+  username,
+  skinUrl,
+  model,
+  exactTexture,
+}: CharacterSkinPreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewerRef = useRef<SkinViewer | null>(null);
@@ -82,6 +88,7 @@ export function CharacterSkinPreview({ username, skinUrl, model }: CharacterSkin
           if (!isDisposed) {
             // Fallback to mc-heads if official texture failed
             if (
+              !exactTexture &&
               skinUrl &&
               resolvedSkinUrl !== `https://mc-heads.net/skin/${encodeURIComponent(cleanUsername)}`
             ) {
@@ -121,7 +128,7 @@ export function CharacterSkinPreview({ username, skinUrl, model }: CharacterSkin
         viewerRef.current = null;
       }
     };
-  }, [resolvedSkinUrl, model, cleanUsername, skinUrl]);
+  }, [resolvedSkinUrl, model, cleanUsername, skinUrl, exactTexture]);
 
   return (
     <Card className="flex flex-col overflow-hidden">
@@ -133,7 +140,11 @@ export function CharacterSkinPreview({ username, skinUrl, model }: CharacterSkin
           ref={containerRef}
           className="border-border/50 bg-muted/20 relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg border"
         >
-          {hasError ? (
+          {hasError && exactTexture ? (
+            <p className="text-muted-foreground p-4 text-center text-sm">
+              Aperçu indisponible pour cette texture.
+            </p>
+          ) : hasError ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={`https://mc-heads.net/body/${encodeURIComponent(cleanUsername)}/left`}

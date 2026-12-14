@@ -22,6 +22,7 @@ export interface SanctionActionPayload {
 }
 
 type ActionPayloadByType = {
+  [PluginActionType.SKIN_UPDATE]: Record<string, never>;
   [PluginActionType.KICK]: KickActionPayload;
   [PluginActionType.SANCTION]: SanctionActionPayload;
 };

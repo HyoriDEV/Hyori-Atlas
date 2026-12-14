@@ -145,6 +145,12 @@ export const playerWhitelistedNavGroups: PlayerNavGroup[] = [
       },
       personalWritingNavItem,
       {
+        label: "Garde-robe",
+        href: "/player/wardrobe",
+        iconKey: "image",
+        requiredStatus: RegistrationStatus.WHITELISTED,
+      },
+      {
         label: "Mes captures",
         href: "/player/gallery",
         iconKey: "image",

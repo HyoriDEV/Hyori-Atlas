@@ -1,3 +1,4 @@
+import { getGlobalSettings } from "@/lib/services/settings-service";
 import { getPlayerState } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { CharacterSheetStatus, RegistrationStatus, Role } from "@/lib/generated/prisma/enums";
@@ -47,7 +48,7 @@ export default async function PlayerLayout({ children }: { children: React.React
   }
 
   const isWhitelisted = user.registrationStatus === RegistrationStatus.WHITELISTED;
-  const [characterSheet, badgeMap, existingTrame, enabledServiceTypes] = await Promise.all([
+  const [characterSheet, badgeMap, existingTrame, enabledServiceTypes, settings] = await Promise.all([
     prisma.characterSheet.findFirst({
       where: { playerId: user.id },
       orderBy: [{ status: "asc" }, { createdAt: "desc" }],
@@ -67,6 +68,7 @@ export default async function PlayerLayout({ children }: { children: React.React
           select: { id: true },
         }),
     isWhitelisted ? getEnabledPlayerServiceTypes() : [],
+    getGlobalSettings(),
   ]);
 
   const staffCommentsCount = badgeMap["/player/character-sheet"] ?? 0;
@@ -82,6 +84,7 @@ export default async function PlayerLayout({ children }: { children: React.React
       title: group.title,
       iconKey: group.iconKey,
       items: group.items
+        .filter((item) => item.href !== "/player/wardrobe" || (settings.wardrobeEnabled && !user.wardrobeSuspended))
         .filter((item) => item.href !== "/player/services" || enabledServiceTypes.length > 0)
         .filter((item) => item.href !== "/player/writing" || isWhitelisted || existingTrame)
         .filter(
