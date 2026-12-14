@@ -1,6 +1,6 @@
 import { jsonError, jsonOk, requirePluginAuth, readJsonBody } from "@/lib/api/plugin-auth";
 import { parseMinecraftUuid, findUserByMinecraftUuid } from "@/lib/api/plugin-players";
-import { wardrobe, changeWardrobe, WardrobeError } from "@/lib/services/wardrobe";
+import { wardrobe, changeWardrobe, WardrobeCooldownError, WardrobeError } from "@/lib/services/wardrobe";
 
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ uuid: string }> };
@@ -20,13 +20,18 @@ async function handle(request: Request, { params }: Context) {
         return jsonError("Sélection invalide.", 400);
       const admin = parseMinecraftUuid(data.adminUuid);
       if (data.adminUuid !== undefined && !admin) return jsonError("Administrateur invalide.", 400);
+      const cooldown = data.cooldownSeconds;
+      if (cooldown !== undefined && (typeof cooldown !== "number" || !Number.isInteger(cooldown) ||
+          cooldown < 0 || cooldown > 2_147_483_647))
+        return jsonError("Délai de changement invalide.", 400);
       await changeWardrobe(
         user.id,
         "Minecraft",
         data.sheetId,
         { action: data.id ? "apply" : "reset", id: data.id },
         uuid,
-        admin ?? undefined
+        admin ?? undefined,
+        cooldown
       );
     }
     const result = await wardrobe(user.id, false);
@@ -43,6 +48,8 @@ async function handle(request: Request, { params }: Context) {
       })),
     });
   } catch (error) {
+    if (error instanceof WardrobeCooldownError)
+      return jsonError(error.message, 409, { error: "SKIN_COOLDOWN", remainingSeconds: error.remainingSeconds });
     if (error instanceof WardrobeError)
       return request.method === "GET" ? empty() : jsonError(error.message, 409);
     throw error;
