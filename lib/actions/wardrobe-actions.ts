@@ -18,8 +18,7 @@ export async function wardrobeAction(form: FormData) {
         id,
         name: skinName(String(form.get("name") ?? "")),
       });
-    else if (action === "apply" || action === "delete" || action === "reset")
-      await changeWardrobe(user.id, "Atlas", sheetId, { action, id: action === "reset" ? "" : id });
+    else if (action === "delete") await changeWardrobe(user.id, "Atlas", sheetId, { action, id });
     else throw new WardrobeError("Action invalide.");
     revalidatePath("/player/wardrobe");
     return {
@@ -28,11 +27,9 @@ export async function wardrobeAction(form: FormData) {
       message:
         action === "upload"
           ? "Skin ajouté."
-          : action === "apply"
-            ? "Sélection enregistrée. En jeu, la permission est nécessaire."
-            : action === "reset"
-              ? "Skin officiel sélectionné."
-              : "Garde-robe mise à jour.",
+          : action === "rename"
+            ? "Skin renommé."
+            : "Skin supprimé.",
     };
   } catch (error) {
     if (error instanceof WardrobeError) return { ok: false, message: error.message };

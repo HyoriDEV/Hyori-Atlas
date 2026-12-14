@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { prisma } from "@/lib/prisma";
-import { changeWardrobe, wardrobe, skinName, WardrobeError, limit } from "./wardrobe";
+import { changeWardrobe, wardrobe, skinName, WardrobeError } from "./wardrobe";
 
 async function sign(png: Buffer, model: string) {
   const form = new FormData();
@@ -50,7 +50,7 @@ export async function uploadSkin(userId: string, sheetId: string, form: FormData
   )
     throw new WardrobeError("Choisis un PNG de 128 Ko maximum et un modèle de bras.");
   const current = await wardrobe(userId, true);
-  if (current.sheetId !== sheetId || current.skins.length >= limit)
+  if (current.sheetId !== sheetId || current.skins.length >= current.limit)
     throw new WardrobeError("Garde-robe pleine ou personnage modifié.");
   if (current.skins.some((s) => s.name.toLowerCase() === name.toLowerCase()))
     throw new WardrobeError("Ce nom est déjà utilisé.");

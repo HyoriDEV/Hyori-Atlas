@@ -20,6 +20,9 @@ export async function saveGlobalSettingsAction(formData: FormData) {
   const registrationEnabled = formData.get("registrationEnabled") === "true";
   const interviewBookingEnabled = formData.get("interviewBookingEnabled") === "true";
   const ticketCreationEnabled = formData.get("ticketCreationEnabled") === "true";
+  const wardrobeLimit = Number(formData.get("wardrobeLimit"));
+  if (!Number.isInteger(wardrobeLimit) || wardrobeLimit < 1 || wardrobeLimit > 2147483647)
+    throw new Error("La limite de skins doit être un entier positif.");
   const wardrobeEnabled = formData.get("wardrobeEnabled") === "true";
   const rpTrackingAccessEnabled = formData.get("rpTrackingAccessEnabled") === "true";
   const chapterWritingEnabled = formData.get("chapterWritingEnabled") === "true";
@@ -101,6 +104,7 @@ export async function saveGlobalSettingsAction(formData: FormData) {
       interviewBookingEnabled,
       ticketCreationEnabled,
       wardrobeEnabled,
+      wardrobeLimit,
       rpTrackingAccessEnabled,
       chapterWritingEnabled,
       bdaReportSubmissionEnabled,

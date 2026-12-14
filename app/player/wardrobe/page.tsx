@@ -1,5 +1,5 @@
 import { requireActivePlayer } from "@/lib/dal";
-import { wardrobe, WardrobeError, limit } from "@/lib/services/wardrobe";
+import { wardrobe, WardrobeError } from "@/lib/services/wardrobe";
 import { notFound } from "next/navigation";
 import { WardrobePanel } from "@/components/player/wardrobe-panel";
 
@@ -16,7 +16,7 @@ export default async function WardrobePage() {
       key={data.sheetId}
       sheetId={data.sheetId}
       character={data.character}
-      limit={limit}
+      limit={data.limit}
       username={data.user.minecraftUsername}
       officialUrl={data.user.minecraftSkinUrl}
       officialModel={data.user.minecraftSkinModel}
