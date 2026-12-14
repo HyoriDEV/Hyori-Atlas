@@ -1,11 +1,26 @@
 "use client";
-import { useState, useTransition, useEffect } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { wardrobeAction } from "@/lib/actions/wardrobe-actions";
 import { CharacterSkinPreview } from "@/components/player/character-skin-preview";
 import { WardrobeHead } from "@/components/wardrobe-head";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { UploadSimple } from "@phosphor-icons/react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { DotsThreeVertical, PencilSimple, Trash, UploadSimple } from "@phosphor-icons/react";
 
 type Skin = { id: string; name: string; model: string; url: string; active: boolean };
 type Props = {
@@ -29,6 +44,9 @@ export function WardrobePanel({
 }: Props) {
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState<{ ok: boolean; message: string }>();
+  const [dialog, setDialog] = useState<{ action: "rename" | "delete"; skin: Skin }>();
+  const renameInput = useRef<HTMLInputElement>(null);
+  const dialogTriggerId = useRef("");
   const [selected, setSelected] = useState(skins.find((s) => s.active)?.id ?? skins[0]?.id ?? "");
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState("");
@@ -56,10 +74,23 @@ export function WardrobePanel({
     setFile(next);
     setPreview(URL.createObjectURL(next));
   }
-  function submit(action: string, form = new FormData()) {
+  function openDialog(action: "rename" | "delete", skin: Skin) {
+    dialogTriggerId.current = `wardrobe-actions-${skin.id}`;
+    setNotice(undefined);
+    setDialog({ action, skin });
+  }
+  function closeDialog(open: boolean) {
+    if (open || pending) return;
+    setNotice(undefined);
+    setDialog(undefined);
+  }
+  function restoreDialogFocus() {
+    return document.getElementById(dialogTriggerId.current);
+  }
+  function submit(action: "upload" | "rename" | "delete", form = new FormData(), id = "") {
     form.set("action", action);
     form.set("sheetId", sheetId);
-    form.set("id", current?.id ?? "");
+    form.set("id", id);
     setNotice(undefined);
     start(async () => {
       try {
@@ -69,12 +100,20 @@ export function WardrobePanel({
           clearFile();
           setSelected(result.addedId ?? "");
         }
-        if (result.ok && action === "delete") setSelected("");
+        if (result.ok && action !== "upload") {
+          setDialog(undefined);
+          if (action === "delete") setSelected((previous) => (previous === id ? "" : previous));
+        }
       } catch {
         setNotice({ ok: false, message: "Atlas est indisponible. Réessaie plus tard." });
       }
     });
   }
+  const dialogError = notice?.ok === false && (
+    <p role="alert" className="text-destructive text-sm">
+      {notice.message}
+    </p>
+  );
   return (
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
@@ -85,7 +124,7 @@ export function WardrobePanel({
           </p>
         </div>
       </header>
-      {(pending || notice) && (
+      {!dialog && (pending || notice) && (
         <div
           role="status"
           className={notice?.ok === false ? "text-destructive text-sm" : "text-sm"}
@@ -105,66 +144,62 @@ export function WardrobePanel({
 
               <div className="grid gap-2 sm:grid-cols-2">
                 {skins.map((s) => (
-                  <button
-                    type="button"
-                    disabled={pending}
-                    key={s.id}
-                    aria-pressed={s === current && !preview}
-                    onClick={() => {
-                      clearFile();
-                      setSelected(s.id);
-                      setNotice(undefined);
-                    }}
-                    className="hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-left"
-                  >
-                    <WardrobeHead url={s.url} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium">{s.name}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {s.model === "slim" ? "Bras fins" : "Classique"}
-                        {s.active ? " · Équipé" : ""}
+                  <div key={s.id} className="relative min-w-0">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      aria-pressed={s === current && !preview}
+                      onClick={() => {
+                        clearFile();
+                        setSelected(s.id);
+                        setNotice(undefined);
+                      }}
+                      className="hover:bg-muted aria-pressed:border-primary aria-pressed:bg-muted flex size-full cursor-pointer items-center gap-3 rounded-lg border p-3 pr-12 text-left"
+                    >
+                      <WardrobeHead url={s.url} />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{s.name}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {s.model === "slim" ? "Bras fins" : "Classique"}
+                          {s.active ? " · Équipé" : ""}
+                        </span>
                       </span>
-                    </span>
-                  </button>
+                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            id={`wardrobe-actions-${s.id}`}
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground absolute top-1/2 right-2 -translate-y-1/2"
+                            aria-label={`Actions pour ${s.name}`}
+                            disabled={pending}
+                          />
+                        }
+                      >
+                        <DotsThreeVertical />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" finalFocus={() => dialog?.skin.id !== s.id}>
+                        <DropdownMenuItem onClick={() => openDialog("rename", s)}>
+                          <PencilSimple />
+                          Renommer
+                        </DropdownMenuItem>
+                        {!s.active && (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => openDialog("delete", s)}
+                          >
+                            <Trash />
+                            Supprimer
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 ))}
               </div>
-              {current && !preview && (
-                <div className="space-y-3 border-t pt-4">
-                  <form
-                    key={current.id + current.name}
-                    className="flex gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      submit("rename", new FormData(e.currentTarget));
-                    }}
-                  >
-                    <Input
-                      name="name"
-                      aria-label="Nom du skin"
-                      maxLength={32}
-                      required
-                      defaultValue={current.name}
-                    />
-                    <Button type="submit" disabled={pending} variant="outline">
-                      Renommer
-                    </Button>
-                  </form>
-                  <div className="flex flex-wrap gap-2">
-                    {!current.active && (
-                      <Button
-                        variant="destructive"
-                        disabled={pending}
-                        onClick={() => {
-                          if (window.confirm("Supprimer définitivement « " + current.name + " » ?"))
-                            submit("delete");
-                        }}
-                      >
-                        Supprimer
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
             </section>
           )}
           {skins.length < limit && (
@@ -254,6 +289,58 @@ export function WardrobePanel({
           model={preview ? model : (current?.model ?? officialModel)}
         />
       </div>
+      <Dialog open={dialog?.action === "rename"} onOpenChange={closeDialog}>
+        <DialogContent initialFocus={renameInput} finalFocus={restoreDialogFocus}>
+          <DialogTitle>Renommer le skin</DialogTitle>
+          {dialog?.action === "rename" && (
+            <form
+              className="grid gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!pending) submit("rename", new FormData(e.currentTarget), dialog.skin.id);
+              }}
+            >
+              <Input
+                ref={renameInput}
+                name="name"
+                aria-label="Nom du skin"
+                maxLength={32}
+                required
+                defaultValue={dialog.skin.name}
+                readOnly={pending}
+              />
+              {dialogError}
+              <Button type="submit" className="justify-self-end" disabled={pending}>
+                {pending ? "Enregistrement…" : "Renommer"}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+      <AlertDialog open={dialog?.action === "delete"} onOpenChange={closeDialog}>
+        <AlertDialogContent finalFocus={restoreDialogFocus}>
+          <AlertDialogTitle className="font-heading text-lg font-medium">
+            Supprimer le skin
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            Le skin « {dialog?.skin.name} » sera définitivement supprimé.
+          </AlertDialogDescription>
+          {dialogError}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Annuler</AlertDialogCancel>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={pending}
+              onClick={() => {
+                if (dialog?.action === "delete") submit("delete", undefined, dialog.skin.id);
+              }}
+            >
+              {pending ? "Suppression…" : "Supprimer"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
