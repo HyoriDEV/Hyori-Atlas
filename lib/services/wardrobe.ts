@@ -4,11 +4,6 @@ import type { Prisma, WardrobeSkin } from "@/lib/generated/prisma/client";
 import { enqueuePluginAction } from "./plugin-action-service";
 
 export class WardrobeError extends Error {}
-export class WardrobeCooldownError extends WardrobeError {
-  constructor(readonly remainingSeconds: number) {
-    super("Patiente encore " + remainingSeconds + " s avant de changer de skin.");
-  }
-}
 type Tx = Prisma.TransactionClient;
 const skinFields = {
   id: true,
@@ -90,8 +85,7 @@ export async function changeWardrobe(
   sheetId: string,
   change: Change,
   expectedUuid?: string,
-  adminUuid?: string,
-  cooldownSeconds?: number
+  adminUuid?: string
 ) {
   return prisma.$transaction(async (db) => {
     await lock(db, userId);
@@ -133,15 +127,6 @@ export async function changeWardrobe(
       await db.wardrobeSkin.delete({ where: { id: change.id } });
     } else {
       if ((action === "apply" && target?.active) || (action === "reset" && !active)) return;
-      const delay = cooldownSeconds ?? (action === "apply" ? 30 : 0);
-      if (delay > 0 && !adminUuid) {
-        const last = await db.wardrobeEvent.findFirst({
-          where: { userId, action: { in: cooldownSeconds === undefined ? ["apply"] : ["apply", "reset"] } },
-          orderBy: { createdAt: "desc" },
-        });
-        const wait = last ? Math.ceil((last.createdAt.getTime() + delay * 1000 - Date.now()) / 1000) : 0;
-        if (wait > 0) throw new WardrobeCooldownError(wait);
-      }
       if (active)
         await db.wardrobeSkin.update({ where: { id: active.id }, data: { active: false } });
       if (action === "apply")
