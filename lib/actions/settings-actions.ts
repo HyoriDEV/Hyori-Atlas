@@ -20,6 +20,7 @@ export async function saveGlobalSettingsAction(formData: FormData) {
   const registrationEnabled = formData.get("registrationEnabled") === "true";
   const interviewBookingEnabled = formData.get("interviewBookingEnabled") === "true";
   const ticketCreationEnabled = formData.get("ticketCreationEnabled") === "true";
+  const wardrobeEnabled = formData.get("wardrobeEnabled") === "true";
   const rpTrackingAccessEnabled = formData.get("rpTrackingAccessEnabled") === "true";
   const chapterWritingEnabled = formData.get("chapterWritingEnabled") === "true";
   const bdaReportSubmissionEnabled = formData.get("bdaReportSubmissionEnabled") === "true";
@@ -99,6 +100,7 @@ export async function saveGlobalSettingsAction(formData: FormData) {
       registrationEnabled,
       interviewBookingEnabled,
       ticketCreationEnabled,
+      wardrobeEnabled,
       rpTrackingAccessEnabled,
       chapterWritingEnabled,
       bdaReportSubmissionEnabled,

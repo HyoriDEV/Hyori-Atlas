@@ -271,6 +271,12 @@ export function SettingsForm({
             </SettingsCard>
             <SettingsCard title="Jeu de rôle" icon={Scroll}>
               <SettingRow
+                name="wardrobeEnabled"
+                label="Garde-robe sur Atlas"
+                detail="Ouvre les imports et la gestion web à tous les joueurs whitelistés. En jeu, la permission hyori.skin.use reste indépendante."
+                defaultChecked={defaultValues.wardrobeEnabled}
+              />
+              <SettingRow
                 name="rpTrackingAccessEnabled"
                 label="Accès au suivi RP"
                 defaultChecked={defaultValues.rpTrackingAccessEnabled}

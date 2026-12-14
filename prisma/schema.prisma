@@ -54,6 +54,7 @@ enum SanctionSource {
 }
 
 enum PluginActionType {
+  SKIN_UPDATE
   KICK
   SANCTION
 }
@@ -151,6 +152,8 @@ enum InterviewBookingStatus {
 }
 
 model User {
+  wardrobeSuspended Boolean @default(false)
+  wardrobeEvents WardrobeEvent[]
   id String @id @default(cuid())
 
   discordId              String             @unique
@@ -387,7 +390,39 @@ model StaffTopic {
   @@map("staff_topics")
 }
 
+model WardrobeSkin {
+  id String @id @default(cuid())
+  sheetId String
+  sheet CharacterSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  name String
+  model String
+  hash String
+  url String
+  value String
+  signature String
+  active Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@unique([sheetId, hash])
+  @@index([hash])
+  @@map("wardrobe_skins")
+}
+
+model WardrobeEvent {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sheetId String?
+  source String
+  action String
+  name String?
+  actorId String?
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+  @@map("wardrobe_events")
+}
+
 model CharacterSheet {
+  wardrobeSkins WardrobeSkin[]
   id       String @id @default(cuid())
   playerId String
 
@@ -793,6 +828,7 @@ model BdaAttachment {
 }
 
 model GlobalSettings {
+  wardrobeEnabled Boolean @default(false)
   id                         String    @id @default("global")
   registrationEnabled        Boolean   @default(true)
   interviewBookingEnabled    Boolean   @default(true)
