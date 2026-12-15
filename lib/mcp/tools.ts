@@ -17,6 +17,7 @@ import {
   ticketStatusLabels,
 } from "@/lib/navigation";
 import { canAccessTicket, ticketAccessWhere } from "@/lib/ticket-access";
+import { countWords } from "@/lib/text-stats";
 
 // Outils MCP exposés au staff. Lecture seule : aucune écriture en base.
 // Chaque outil applique les mêmes droits par rôle que les pages du site.
@@ -413,6 +414,85 @@ async function groupRpTracking(args: ToolArgs, user: McpUser) {
     .join("\n");
 }
 
+// --- classement_narrations -------------------------------------------------
+
+// Classe les narrations RP (« Écriture de trame ») par nombre de mots.
+// Même comptage que la page staff (countWords). Individuelle : regroupée par personnage
+// (par joueur si le chapitre n'a pas de personnage). Groupe : regroupée par groupe.
+async function rankNarrations(args: ToolArgs, user: McpUser) {
+  requireRoles(user, rpTrackingStaffRoles);
+
+  const rawType = typeof args.type === "string" ? args.type : "toutes";
+  if (!["individuelles", "groupes", "toutes"].includes(rawType)) {
+    throw new ToolInputError("Paramètre « type » invalide : individuelles, groupes ou toutes.");
+  }
+  const rawLimit = typeof args.limite === "number" ? args.limite : Number(args.limite ?? 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(50, Math.max(1, Math.floor(rawLimit))) : 10;
+
+  type Row = { label: string; chapters: number; words: number; lastUpdatedAt: Date };
+  const sections: string[] = [];
+
+  const formatRows = (rows: Row[]) =>
+    rows
+      .sort((a, b) => b.words - a.words)
+      .slice(0, limit)
+      .map(
+        (r, i) =>
+          `${i + 1}. ${r.label} — ${r.words.toLocaleString("fr-FR")} mots, ${r.chapters} chapitre${r.chapters > 1 ? "s" : ""} (maj ${formatDate(r.lastUpdatedAt)})`
+      )
+      .join("\n") || "Aucune narration.";
+
+  if (rawType !== "groupes") {
+    const chapters = await prisma.chapter.findMany({
+      select: {
+        playerId: true,
+        characterSheetId: true,
+        content: true,
+        updatedAt: true,
+        player: { select: { id: true, minecraftUsername: true, discordDisplayName: true, discordUsername: true } },
+        characterSheet: { select: { id: true, name: true } },
+      },
+    });
+    const rows = new Map<string, Row>();
+    for (const c of chapters) {
+      const key = c.characterSheetId ?? `joueur:${c.playerId}`;
+      const row = rows.get(key) ?? {
+        label: `${playerName(c.player)}${c.characterSheet ? ` (${c.characterSheet.name}, id personnage : ${c.characterSheet.id})` : ""} — id joueur : ${c.player.id}`,
+        chapters: 0,
+        words: 0,
+        lastUpdatedAt: c.updatedAt,
+      };
+      row.chapters += 1;
+      row.words += countWords(c.content);
+      if (c.updatedAt > row.lastUpdatedAt) row.lastUpdatedAt = c.updatedAt;
+      rows.set(key, row);
+    }
+    sections.push(`## Narrations individuelles (${rows.size})\n${formatRows([...rows.values()])}`);
+  }
+
+  if (rawType !== "individuelles") {
+    const chapters = await prisma.rpTrackingGroupChapter.findMany({
+      select: { groupId: true, content: true, updatedAt: true, group: { select: { id: true, name: true } } },
+    });
+    const rows = new Map<string, Row>();
+    for (const c of chapters) {
+      const row = rows.get(c.groupId) ?? {
+        label: `${c.group.name} (id groupe : ${c.group.id})`,
+        chapters: 0,
+        words: 0,
+        lastUpdatedAt: c.updatedAt,
+      };
+      row.chapters += 1;
+      row.words += countWords(c.content);
+      if (c.updatedAt > row.lastUpdatedAt) row.lastUpdatedAt = c.updatedAt;
+      rows.set(c.groupId, row);
+    }
+    sections.push(`## Narrations de groupe (${rows.size})\n${formatRows([...rows.values()])}`);
+  }
+
+  return [`# Classement des narrations RP (top ${limit}, par nombre de mots)`, ...sections].join("\n\n");
+}
+
 // --- registre --------------------------------------------------------------
 
 export const mcpTools: McpTool[] = [
@@ -521,5 +601,22 @@ export const mcpTools: McpTool[] = [
       required: ["id_groupe"],
     },
     run: groupRpTracking,
+  },
+  {
+    name: "classement_narrations",
+    description:
+      "Classement des narrations RP (onglet « Écriture de trame ») par nombre de mots : individuelles (par personnage) et de groupe. Même comptage que la page staff.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        type: {
+          type: "string",
+          enum: ["individuelles", "groupes", "toutes"],
+          description: "Par défaut : toutes",
+        },
+        limite: { type: "number", description: "Nombre de lignes par classement (1 à 50, défaut 10)" },
+      },
+    },
+    run: rankNarrations,
   },
 ];
