@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { fr } from "date-fns/locale";
 import { ArrowSquareOut, CalendarBlank, X } from "@phosphor-icons/react";
@@ -182,10 +182,12 @@ export function AtlasTimelineTabs({
   logItems,
   sanctionHistory = [],
   sessionBlocks = [],
+  wardrobe,
 }: {
   logItems: AtlasLogItem[];
   sanctionHistory?: AtlasSanctionHistoryItem[];
   sessionBlocks?: AtlasSessionBlock[];
+  wardrobe: ReactNode;
 }) {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -213,10 +215,11 @@ export function AtlasTimelineTabs({
   return (
     <Card className="flex max-h-[min(36rem,75svh)] flex-col gap-4">
       <Tabs defaultValue="actions" className="min-h-0 gap-2">
-        <TabsList variant="line" className="max-w-full shrink-0">
+        <TabsList variant="line" className="h-auto max-w-full shrink-0 flex-wrap">
           <TabsTrigger value="actions">Logs</TabsTrigger>
           <TabsTrigger value="sanctions">Sanctions</TabsTrigger>
           <TabsTrigger value="sessions">Sessions de jeu</TabsTrigger>
+          <TabsTrigger value="skins">Skins</TabsTrigger>
         </TabsList>
 
         <TabsContent value="actions" className="min-h-0 overflow-y-auto overscroll-contain pt-2">
@@ -404,6 +407,9 @@ export function AtlasTimelineTabs({
               )}
             </div>
           )}
+        </TabsContent>
+        <TabsContent value="skins" className="min-h-0 overflow-y-auto overscroll-contain px-0.5 pt-2">
+          {wardrobe}
         </TabsContent>
       </Tabs>
     </Card>

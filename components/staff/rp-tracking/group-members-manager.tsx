@@ -148,7 +148,6 @@ export function GroupMembersManager({
                     {member.character && (
                       <span className="text-muted-foreground truncate text-xs">
                         {member.character.name}
-                        {member.character.className && ` · ${member.character.className}`}
                       </span>
                     )}
                   </div>
@@ -177,7 +176,6 @@ export function GroupMembersManager({
                     {member.character && (
                       <span className="text-muted-foreground truncate text-xs">
                         {member.character.name}
-                        {member.character.className && ` · ${member.character.className}`}
                       </span>
                     )}
                   </div>

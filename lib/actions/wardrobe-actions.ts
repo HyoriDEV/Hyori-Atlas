@@ -37,11 +37,38 @@ export async function wardrobeAction(form: FormData) {
     return { ok: false, message: "Opération impossible. Réessaie dans quelques instants." };
   }
 }
-export async function moderateWardrobe(form: FormData) {
+export async function moderateWardrobe(
+  userId: string,
+  action: "delete" | "suspend" | "resume",
+  skinId?: string
+) {
   const admin = await requireRole(["ADMIN"]);
-  const action = form.get("action");
-  if (action !== "delete" && action !== "suspend" && action !== "resume") return;
-  await moderate(String(form.get("userId")), admin.id, action, String(form.get("id") ?? ""));
-  revalidatePath("/staff/settings/wardrobe");
-  revalidatePath("/player", "layout");
+  if (
+    typeof userId !== "string" ||
+    !userId ||
+    userId.length > 128 ||
+    (action !== "delete" && action !== "suspend" && action !== "resume") ||
+    (action === "delete" && (typeof skinId !== "string" || !skinId))
+  ) {
+    return { ok: false, message: "Action invalide." };
+  }
+
+  try {
+    await moderate(userId, admin.id, action, skinId ?? "");
+    revalidatePath("/staff/skins");
+    revalidatePath(`/staff/atlas/${encodeURIComponent(userId)}`);
+    if (action === "delete") revalidatePath("/player/wardrobe");
+    else revalidatePath("/player", "layout");
+    return { ok: true, message: moderationMessages[action] };
+  } catch (error) {
+    if (error instanceof WardrobeError) return { ok: false, message: error.message };
+    console.error("[wardrobe/moderation]", error instanceof Error ? error.name : "error");
+    return { ok: false, message: "La modification de la garde-robe a échoué." };
+  }
 }
+
+const moderationMessages = {
+  delete: "Skin supprimé.",
+  suspend: "Garde-robe suspendue.",
+  resume: "Garde-robe réactivée.",
+};

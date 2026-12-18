@@ -16,7 +16,7 @@ const defaultGroupIcons: Record<string, NavIconKey> = {
   "Gestion RP": "users",
   Admission: "clock",
   Contenu: "newspaper",
-  Administration: "gear",
+  Administration: "shield-check",
   Support: "chat",
   Roleplay: "pen",
   Inscription: "flag",

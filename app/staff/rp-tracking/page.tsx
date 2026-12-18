@@ -491,9 +491,6 @@ export default async function RpTrackingStaffListPage(props: {
                             {context?.character?.name && (
                               <span className="text-muted-foreground truncate text-xs">
                                 {context.character.name}
-                                {context.character.className
-                                  ? ` · ${context.character.className}`
-                                  : ""}
                               </span>
                             )}
                           </span>

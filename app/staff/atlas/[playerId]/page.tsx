@@ -67,6 +67,7 @@ import { AtlasCharacterTabs } from "@/components/dashboard/atlas-character-tabs"
 import { AtlasOverviewCard } from "@/components/dashboard/atlas-overview-card";
 import { AtlasStaffNotes } from "@/components/dashboard/atlas-staff-notes";
 import { AtlasSanctionCard } from "@/components/dashboard/atlas-sanction-card";
+import { StaffWardrobePanel } from "@/components/staff/skins/staff-wardrobe-panel";
 import {
   AtlasTimelineTabs,
   type AtlasLogActor,
@@ -76,6 +77,7 @@ import {
 } from "@/components/dashboard/atlas-timeline-tabs";
 import { getGameSessionStats } from "@/lib/services/game-session-service";
 import { getActiveBan, listSanctions } from "@/lib/services/sanction-service";
+import { staffWardrobeSkins } from "@/lib/services/staff-wardrobe";
 
 const sanctionTypeLabels: Record<SanctionType, string> = {
   [SanctionType.WARNING]: "Avertissement",
@@ -126,6 +128,7 @@ export default async function AtlasPlayerPage({
               primaryRole: true,
               secondaryClass: true,
               secondaryRole: true,
+              wardrobeSkins: staffWardrobeSkins,
               reviewHistory: {
                 orderBy: { createdAt: "desc" },
                 include: { author: true },
@@ -609,6 +612,17 @@ export default async function AtlasPlayerPage({
             logItems={logItems}
             sanctionHistory={sanctionHistory}
             sessionBlocks={sessionBlocks}
+            wardrobe={
+              <StaffWardrobePanel
+                playerId={player.id}
+                playerName={playerName}
+                suspended={player.wardrobeSuspended}
+                canManage={isAdmin}
+                sheets={player.characterSheets.filter(
+                  (character) => character.wardrobeSkins.length > 0
+                )}
+              />
+            }
           />
         </div>
       </div>

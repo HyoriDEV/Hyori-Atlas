@@ -22,6 +22,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/staff/settings/wardrobe",
+        destination: "/staff/skins",
+        permanent: false,
+      },
+      {
         source: "/staff/writing",
         destination: "/staff/rp-tracking",
         permanent: false,

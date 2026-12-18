@@ -34,6 +34,7 @@ export type NavIconKey =
   | "kanban"
   | "image"
   | "terminal"
+  | "t-shirt"
   | "storefront"
   | "robot";
 
@@ -284,6 +285,13 @@ export const staffAtlasItem: StaffNavItem = {
   fullWidth: true,
 };
 
+export const staffSkinsItem: StaffNavItem = {
+  label: "Skins",
+  href: "/staff/skins",
+  iconKey: "t-shirt",
+  roles: allStaffRoles,
+};
+
 export const staffRpGroupsItem: StaffNavItem = {
   label: "Groupes RP",
   href: "/staff/groups",
@@ -391,6 +399,7 @@ export const staffNavItems: StaffNavItem[] = [
   staffBacklogItem,
   staffBdaReportsItem,
   staffSanctionsItem,
+  staffSkinsItem,
   staffRpGroupsItem,
   staffDistributionItem,
   staffWaitlistItem,
@@ -428,7 +437,7 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
       {
         title: "Modération",
         iconKey: "shield",
-        items: [staffBdaReportsItem, staffSanctionsItem],
+        items: [staffBdaReportsItem, staffSanctionsItem, staffSkinsItem],
       },
       {
         title: "Gestion RP",
@@ -447,9 +456,10 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
       },
       {
         title: "Administration",
-        iconKey: "gear",
-        items: [staffStaffTeamItem, staffStatisticsItem, staffLogsItem, staffSettingsItem],
+        iconKey: staffStaffTeamItem.iconKey,
+        items: [staffStaffTeamItem, staffStatisticsItem, staffLogsItem],
       },
+      { items: [staffSettingsItem] },
     ];
   }
 
@@ -458,7 +468,7 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
     {
       title: "Modération",
       iconKey: "shield",
-      items: [staffSanctionsItem],
+      items: [staffSanctionsItem, staffSkinsItem],
     },
     {
       title: "Gestion RP",
@@ -476,7 +486,7 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
     },
     {
       title: "Administration",
-      iconKey: "gear",
+      iconKey: staffStaffTeamItem.iconKey,
       items: [staffStatisticsItem, ...(staffLogsItem.roles.includes(role) ? [staffLogsItem] : [])],
     },
   ];
