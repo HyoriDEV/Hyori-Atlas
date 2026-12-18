@@ -447,9 +447,10 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
       },
       {
         title: "Administration",
-        iconKey: "gear",
-        items: [staffStaffTeamItem, staffStatisticsItem, staffLogsItem, staffSettingsItem],
+        iconKey: staffStaffTeamItem.iconKey,
+        items: [staffStaffTeamItem, staffStatisticsItem, staffLogsItem],
       },
+      { items: [staffSettingsItem] },
     ];
   }
 
@@ -476,7 +477,7 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
     },
     {
       title: "Administration",
-      iconKey: "gear",
+      iconKey: staffStaffTeamItem.iconKey,
       items: [staffStatisticsItem, ...(staffLogsItem.roles.includes(role) ? [staffLogsItem] : [])],
     },
   ];
