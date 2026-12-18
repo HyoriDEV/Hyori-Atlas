@@ -24,7 +24,7 @@ Le module web est fermé par défaut. Les routes du plugin utilisent le jeton se
 - Avec la permission `hyori.skin.admin` (OP par défaut), `/skin PSEUDO` ouvre la garde-robe du joueur connecté. La sélection et le retour au skin officiel ignorent le délai. Sans `hyori.skin.use`, la cible conserve le changement pour la session en cours. La sélection reste enregistrée pour une prochaine connexion avec permission.
 - La sélection est propre à chaque fiche active. Elle est restaurée à la connexion avec la permission. Le changement de personnage ouvre une autre garde-robe.
 - Le retrait de la permission restaure l’apparence de départ en quelques secondes et conserve la sélection en base. Pour annuler une attribution directe, utiliser `/lp user PSEUDO permission unset hyori.skin.use`. Si le groupe accorde déjà la permission, utiliser `set hyori.skin.use false` pour la refuser explicitement.
-- Les administrateurs peuvent consulter les 30 dernières actions d’un joueur, supprimer des skins ou suspendre sa garde-robe sur `/staff/settings/wardrobe`. Une suspension efface la sélection et interdit l’utilisation sur les deux interfaces. Elle conserve les skins.
+- Tout le staff peut consulter les garde-robes et leur journal dans **Modération → Skins** (`/staff/skins`). L’onglet **Skins** de la fiche Atlas d’un joueur présente sa garde-robe. Les administrateurs peuvent supprimer un skin, suspendre ou réactiver une garde-robe depuis les deux vues. Une suspension efface la sélection et interdit l’utilisation sur Atlas et en jeu. Elle conserve les skins.
 - Les changements de skin se font exclusivement en jeu. La sélection attend la réponse d’Atlas.
 
 ## Imports

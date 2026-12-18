@@ -24,6 +24,7 @@ import {
   Gavel,
   Kanban,
   TerminalWindow,
+  TShirt,
   Storefront,
   Robot,
   Image as PhosphorImage,
@@ -58,6 +59,7 @@ const iconMap: Record<NavIconKey | "user" | "shield-check", typeof Flag> = {
   kanban: Kanban,
   image: PhosphorImage,
   terminal: TerminalWindow,
+  "t-shirt": TShirt,
   storefront: Storefront,
   robot: Robot,
 };

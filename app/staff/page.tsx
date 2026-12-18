@@ -348,6 +348,12 @@ export default async function StaffDashboardPage() {
             }
           : undefined,
     },
+    "/staff/skins": {
+      title: "Skins",
+      description: "Garde-robes des joueurs et journal des actions.",
+      href: "/staff/skins",
+      iconKey: "t-shirt",
+    },
     "/staff/staff-team": {
       title: "Équipe staff",
       description: "Permissions et rôles de l'équipe.",

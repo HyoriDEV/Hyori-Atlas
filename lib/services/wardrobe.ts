@@ -156,25 +156,29 @@ export async function moderate(
 ) {
   await prisma.$transaction(async (db) => {
     await lock(db, userId);
-    const user = await db.user.findUniqueOrThrow({
+    const user = await db.user.findUnique({
       where: { id: userId },
-      select: { minecraftUuid: true },
+      select: { minecraftUuid: true, wardrobeSuspended: true },
     });
+    if (!user) throw new WardrobeError("Joueur introuvable.");
     let name: string | null = null;
     let sheetId: string | null = null;
     if (action === "delete") {
-      const skin = await db.wardrobeSkin.findFirstOrThrow({
+      const skin = await db.wardrobeSkin.findFirst({
         where: { id, sheet: { playerId: userId } },
       });
+      if (!skin) throw new WardrobeError("Ce skin est introuvable dans cette garde-robe.");
       name = skin.name;
       sheetId = skin.sheetId;
       await db.wardrobeSkin.delete({ where: { id } });
     } else {
+      const suspended = action === "suspend";
+      if (user.wardrobeSuspended === suspended) return;
       await db.user.update({
         where: { id: userId },
-        data: { wardrobeSuspended: action === "suspend" },
+        data: { wardrobeSuspended: suspended },
       });
-      if (action === "suspend")
+      if (suspended)
         await db.wardrobeSkin.updateMany({
           where: { sheet: { playerId: userId }, active: true },
           data: { active: false },

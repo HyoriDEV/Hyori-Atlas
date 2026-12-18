@@ -309,7 +309,7 @@ export function SettingsForm({
                 />
               </div>
               <div className="px-4 py-3 sm:px-5">
-                <a href="/staff/settings/wardrobe" className="text-sm underline underline-offset-4">
+                <a href="/staff/skins" className="text-sm underline underline-offset-4">
                   Gérer les skins
                 </a>
               </div>
