@@ -109,19 +109,7 @@ export default async function TicketStaffDetailPage({
     notFound();
   }
 
-  // La lecture précédente sert au séparateur « Nouveaux messages », puis le ticket est marqué lu.
   const previousReadAt = ticket.conversation.reads[0]?.lastReadAt ?? null;
-  const readAt = new Date();
-  await prisma.conversationRead.upsert({
-    where: {
-      conversationId_userId: {
-        conversationId: ticket.conversationId,
-        userId: staffUser.id,
-      },
-    },
-    create: { conversationId: ticket.conversationId, userId: staffUser.id, lastReadAt: readAt },
-    update: { lastReadAt: readAt },
-  });
 
   const [allPlayers, backlogAssignees, availableCategories] = await Promise.all([
     prisma.user.findMany({
@@ -183,7 +171,7 @@ export default async function TicketStaffDetailPage({
               <PlayerPreviewLink
                 href={`/staff/atlas/${ticket.playerId}`}
                 preview={getStaffPlayerPreview(ticket.player)}
-                className="hover:text-foreground font-medium"
+                className="font-medium"
               >
                 {playerName}
               </PlayerPreviewLink>
@@ -266,10 +254,12 @@ export default async function TicketStaffDetailPage({
       <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-7">
         <div className="flex min-h-0 flex-1 flex-col lg:col-span-5">
           <ConversationChat
+            key={ticket.conversationId}
             conversationId={ticket.conversationId}
             initialMessages={messages.map((m) => serializeConversationMessage(m, true))}
             viewerId={staffUser.id}
             viewerIsStaff
+            markReadOnMount={!previousReadAt || ticket.lastMessageAt > previousReadAt}
             showPlayerPreviews
             refreshOnNewMessage={Boolean(ticket.suspendedAt)}
             unreadSince={previousReadAt?.toISOString() ?? null}

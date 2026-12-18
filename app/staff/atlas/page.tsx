@@ -311,12 +311,16 @@ export default async function AtlasPage(props: PageProps) {
                         <UnreadDot placement="table" title="Fiche RP en attente de relecture" />
                       )}
                       <div className="flex items-center gap-2.5">
-                        <SkinHead size="sm" username={player.minecraftUsername ?? undefined} />
                         <PlayerPreviewLink
                           href={atlasHref}
                           preview={serializeStaffPlayerPreview(player.registrationStatus, sheet)}
-                          className="font-medium"
+                          className="inline-flex items-center gap-2.5 font-medium"
                         >
+                          <SkinHead
+                            aria-hidden="true"
+                            size="sm"
+                            username={player.minecraftUsername ?? undefined}
+                          />
                           {playerName}
                         </PlayerPreviewLink>
                       </div>

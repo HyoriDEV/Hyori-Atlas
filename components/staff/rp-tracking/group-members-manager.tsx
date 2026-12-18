@@ -157,7 +157,7 @@ export function GroupMembersManager({
                 <PlayerPreviewLink
                   href={`/staff/atlas/${member.userId}`}
                   playerId={member.userId}
-                  className="flex min-w-0 items-center gap-3 transition-opacity hover:opacity-80"
+                  className="flex min-w-0 items-center gap-3"
                 >
                   {member.minecraftUsername ? (
                     <SkinHead size="sm" username={member.minecraftUsername} />

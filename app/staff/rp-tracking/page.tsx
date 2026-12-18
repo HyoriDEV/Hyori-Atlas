@@ -462,31 +462,32 @@ export default async function RpTrackingStaffListPage(props: {
                         {isPending && (
                           <UnreadDot placement="table" title="Réponse du staff attendue" />
                         )}
-                        <div className="inline-flex items-center gap-2">
+                        <PlayerPreviewLink
+                          href={trackingHref}
+                          preview={
+                            context?.character ??
+                            serializeStaffPlayerPreview(RegistrationStatus.WHITELISTED)
+                          }
+                          className="inline-flex items-center gap-2"
+                        >
                           {player.minecraftUsername ? (
-                            <SkinHead size="sm" username={player.minecraftUsername} />
+                            <SkinHead
+                              aria-hidden="true"
+                              size="sm"
+                              username={player.minecraftUsername}
+                            />
                           ) : (
-                            <Avatar size="sm">
-                              <AvatarImage
-                                src={player.discordAvatarUrl ?? undefined}
-                                alt={player.playerName}
-                              />
+                            <Avatar aria-hidden="true" size="sm">
+                              <AvatarImage src={player.discordAvatarUrl ?? undefined} alt="" />
                               <AvatarFallback>
                                 {player.playerName.charAt(0).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
                           )}
                           <span className="flex min-w-0 flex-col">
-                            <PlayerPreviewLink
-                              href={trackingHref}
-                              preview={
-                                context?.character ??
-                                serializeStaffPlayerPreview(RegistrationStatus.WHITELISTED)
-                              }
-                              className={isPending ? "font-semibold" : "font-medium"}
-                            >
+                            <span className={isPending ? "font-semibold" : "font-medium"}>
                               {player.playerName}
-                            </PlayerPreviewLink>
+                            </span>
                             {context?.character?.name && (
                               <span className="text-muted-foreground truncate text-xs">
                                 {context.character.name}
@@ -496,7 +497,7 @@ export default async function RpTrackingStaffListPage(props: {
                               </span>
                             )}
                           </span>
-                        </div>
+                        </PlayerPreviewLink>
                       </TableCell>
                       <TableCell>
                         {player.isHandledWithoutReply ? (

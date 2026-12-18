@@ -71,16 +71,7 @@ export default async function ServiceRequestStaffDetailPage({
     notFound();
   }
 
-  // La lecture précédente sert au séparateur « Nouveaux messages », puis la demande est marquée lue.
   const previousReadAt = request.conversation.reads[0]?.lastReadAt ?? null;
-  const readAt = new Date();
-  await prisma.conversationRead.upsert({
-    where: {
-      conversationId_userId: { conversationId: request.conversationId, userId: staffUser.id },
-    },
-    create: { conversationId: request.conversationId, userId: staffUser.id, lastReadAt: readAt },
-    update: { lastReadAt: readAt },
-  });
 
   const isClosed = isServiceRequestClosed(request.status);
   const assignedCounter = readServiceDetails(request.details).assignedCounter ?? null;
@@ -134,12 +125,14 @@ export default async function ServiceRequestStaffDetailPage({
       }
     >
       <ConversationChat
+        key={request.conversationId}
         conversationId={request.conversationId}
         initialMessages={request.conversation.messages.map((m) =>
           serializeServiceRequestMessage(m, request.type, true)
         )}
         viewerId={staffUser.id}
         viewerIsStaff
+        markReadOnMount={!previousReadAt || request.lastMessageAt > previousReadAt}
         showPlayerPreviews
         unreadSince={previousReadAt?.toISOString() ?? null}
         sendAction={async (cId, body, imageUrl) => {
