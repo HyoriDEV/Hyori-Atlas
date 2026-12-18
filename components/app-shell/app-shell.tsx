@@ -142,7 +142,12 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const initial = user.name.charAt(0).toUpperCase();
-  const [countsOverride, setCountsOverride] = useState<Record<string, number>>({});
+  const nav = navGroups ?? navItems;
+  const [polledBadges, setPolledBadges] = useState<{
+    nav: typeof nav;
+    counts: Record<string, number>;
+  }>();
+  const countsOverride = polledBadges && polledBadges.nav === nav ? polledBadges.counts : {};
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -169,7 +174,7 @@ export function AppShell({
       try {
         const counts = await getSidebarBadgeCountsAction();
         if (isMounted && counts) {
-          setCountsOverride(counts);
+          setPolledBadges({ nav, counts });
         }
       } catch {
         // Ignorer les erreurs réseau passagères lors du polling
@@ -193,7 +198,7 @@ export function AppShell({
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };
-  }, []);
+  }, [nav]);
 
   const groups: AppShellNavGroup[] = (navGroups ?? (navItems ? [{ items: navItems }] : []))
     .map((group) => {

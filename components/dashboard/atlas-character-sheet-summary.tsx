@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { CopyButton } from "@/components/player/copy-button";
 import {
   MAX_SKILL_POINTS,
   SKILL_DEFINITIONS,
@@ -46,7 +47,7 @@ const EXCERPT_MAX_LENGTH = 280;
 
 function buildCivilFieldEntries(sheet: CharacterSheetSummaryData) {
   return [
-    { label: "Nom", value: sheet.name },
+    { label: "Nom RP", value: sheet.name, copyable: true },
     { label: "Surnom", value: sheet.nickname ?? "—" },
     { label: "Âge", value: `${sheet.age} ans` },
     { label: "Métier", value: sheet.civilStatus },
@@ -115,7 +116,16 @@ export function AtlasCharacterSheetSummary({
               {buildCivilFieldEntries(sheet).map((entry) => (
                 <div key={entry.label} className="flex flex-col gap-0.5">
                   <span className="text-muted-foreground text-xs">{entry.label}</span>
-                  <p className="truncate text-sm font-semibold">{entry.value}</p>
+                  <div className="flex min-h-5 items-center gap-1">
+                    <p className="truncate text-sm font-semibold">{entry.value}</p>
+                    {entry.copyable && entry.value && (
+                      <CopyButton
+                        value={entry.value}
+                        label="Copier le nom RP"
+                        className="text-primary hover:text-primary size-5 shrink-0"
+                      />
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

@@ -130,23 +130,30 @@ export async function canAccessConversationAsStaff(
   user: TicketAccessUser,
   conversationId: string
 ): Promise<boolean> {
+  return (await getAccessibleStaffConversationType(user, conversationId)) !== null;
+}
+
+export async function getAccessibleStaffConversationType(
+  user: TicketAccessUser,
+  conversationId: string
+): Promise<ConversationType | null> {
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
     select: { type: true },
   });
   if (!conversation) {
-    return false;
+    return null;
   }
   if (conversation.type === ConversationType.RP_TRACKING) {
-    return rpTrackingStaffRoles.includes(user.role);
+    return rpTrackingStaffRoles.includes(user.role) ? conversation.type : null;
   }
   if (conversation.type === ConversationType.SERVICE) {
-    return serviceStaffRoles.includes(user.role);
+    return serviceStaffRoles.includes(user.role) ? conversation.type : null;
   }
   const count = await prisma.ticket.count({
     where: { AND: [{ conversationId }, ticketAccessWhere(user)] },
   });
-  return count > 0;
+  return count > 0 ? conversation.type : null;
 }
 
 /**

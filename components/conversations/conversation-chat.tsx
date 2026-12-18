@@ -87,7 +87,7 @@ function ConversationAuthorLink({
 }: {
   playerId: string;
   title: string;
-  className: string;
+  className?: string;
   showPlayerPreview: boolean;
   children: ReactNode;
 }) {
@@ -109,6 +109,7 @@ export function ConversationChat({
   viewerId,
   viewerIsStaff,
   showPlayerPreviews = false,
+  markReadOnMount = false,
   sendAction,
   refreshOnNewMessage = false,
   disabled = false,
@@ -123,6 +124,7 @@ export function ConversationChat({
   viewerId: string;
   viewerIsStaff: boolean;
   showPlayerPreviews?: boolean;
+  markReadOnMount?: boolean;
   sendAction: (
     conversationId: string,
     body?: string,
@@ -320,6 +322,8 @@ export function ConversationChat({
       }
     }
 
+    if (markReadOnMount) handleVisibilityOrFocus();
+
     window.addEventListener("focus", handleVisibilityOrFocus);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
 
@@ -327,7 +331,7 @@ export function ConversationChat({
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };
-  }, [conversationId, viewerIsStaff]);
+  }, [conversationId, viewerIsStaff, markReadOnMount]);
 
   useEffect(() => {
     if (previousMessageCount.current === messages.length) return;
@@ -1099,7 +1103,11 @@ export function ConversationChat({
                             <ConversationAuthorLink
                               playerId={group.authorId}
                               showPlayerPreview={showPlayerPreviews}
-                              className="transition-opacity hover:opacity-80"
+                              className={
+                                showPlayerPreviews
+                                  ? undefined
+                                  : "transition-opacity hover:opacity-80"
+                              }
                               title={`Voir la fiche Atlas de ${group.displayName}`}
                             >
                               {group.authorType === MessageAuthorType.STAFF ? (
@@ -1174,7 +1182,8 @@ export function ConversationChat({
                                 playerId={group.authorId}
                                 showPlayerPreview={showPlayerPreviews}
                                 className={cn(
-                                  "text-sm font-medium hover:underline",
+                                  "text-sm font-medium",
+                                  !showPlayerPreviews && "hover:underline",
                                   (group.displayName === "Staff" ||
                                     (group.authorType === MessageAuthorType.STAFF &&
                                       !group.isOwn)) &&

@@ -5,6 +5,7 @@ import { ChatCircleDots } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { isNarrativeCommentTarget } from "@/lib/character-sheet-comments";
 import { CharacterSheetCommentTarget } from "@/lib/generated/prisma/enums";
+import { CopyButton } from "@/components/player/copy-button";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -224,7 +225,18 @@ export function CivilFieldsCard({
       <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
         {civilFields.map((field) => (
           <div key={field.key} {...fieldWrapperProps(field.key, true, activeTarget, onTargetClick)}>
-            {renderLabelRow(field.key, field.label, commentedTargets)}
+            {renderLabelRow(
+              field.key,
+              field.label,
+              commentedTargets,
+              field.key === "name" && values.name && (
+                <CopyButton
+                  value={values.name}
+                  label="Copier le nom RP"
+                  className="text-primary hover:text-primary size-5"
+                />
+              )
+            )}
             {field.key === "gender" ? (
               interactive ? (
                 <Select

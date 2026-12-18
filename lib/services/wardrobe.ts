@@ -126,15 +126,6 @@ export async function changeWardrobe(
       if (target?.active) throw new WardrobeError("Retire ce skin en jeu avant de le supprimer.");
       await db.wardrobeSkin.delete({ where: { id: change.id } });
     } else {
-      if (action === "apply" && !target?.active && !adminUuid) {
-        const last = await db.wardrobeEvent.findFirst({
-          where: { userId, action: "apply" },
-          orderBy: { createdAt: "desc" },
-        });
-        const wait = last ? Math.ceil((last.createdAt.getTime() + 30000 - Date.now()) / 1000) : 0;
-        if (wait > 0)
-          throw new WardrobeError("Patiente encore " + wait + " s avant de changer de skin.");
-      }
       if ((action === "apply" && target?.active) || (action === "reset" && !active)) return;
       if (active)
         await db.wardrobeSkin.update({ where: { id: active.id }, data: { active: false } });

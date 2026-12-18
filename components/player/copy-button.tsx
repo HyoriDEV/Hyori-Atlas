@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 import { Copy, Check } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
@@ -10,12 +10,15 @@ import { cn } from "@/lib/utils";
 interface CopyButtonProps {
   value: string;
   className?: string;
+  label?: string;
+  children?: ReactNode;
 }
 
-export function CopyButton({ value, className }: CopyButtonProps) {
+export function CopyButton({ value, className, label = "Copier", children }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
-  async function handleCopy() {
+  async function handleCopy(event: MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
     if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
@@ -31,11 +34,13 @@ export function CopyButton({ value, className }: CopyButtonProps) {
     <Button
       type="button"
       variant="ghost"
-      size="icon-xs"
+      size={children ? "xs" : "icon-xs"}
       onClick={handleCopy}
       className={cn("text-muted-foreground hover:text-foreground", className)}
-      title={copied ? "Copié !" : "Copier"}
+      aria-label={label}
+      title={copied ? "Copié !" : label}
     >
+      {children}
       {copied ? <Check className="text-emerald-500" /> : <Copy />}
     </Button>
   );

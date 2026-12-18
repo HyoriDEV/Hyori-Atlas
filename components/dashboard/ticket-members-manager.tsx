@@ -167,7 +167,7 @@ export function TicketMembersManager({
                   <PlayerPreviewLink
                     href={`/staff/atlas/${member.userId}`}
                     playerId={member.userId}
-                    className="flex items-center gap-3 transition-opacity hover:opacity-80"
+                    className="flex items-center gap-3"
                   >
                     {member.minecraftUsername ? (
                       <SkinHead size="sm" username={member.minecraftUsername} />

@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { CopyButton } from "@/components/player/copy-button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { registrationStatusLabels } from "@/lib/navigation";
 import type { StaffPlayerPreview } from "@/lib/staff-player-preview";
 import { cn } from "@/lib/utils";
@@ -23,13 +24,14 @@ export function PlayerPreviewLink({
   children,
   "aria-label": ariaLabel,
 }: PlayerPreviewLinkProps) {
-  const tooltipId = useId();
+  const [open, setOpen] = useState(false);
   const [loadedPreview, setLoadedPreview] = useState<StaffPlayerPreview | null>();
   const isLoading = useRef(false);
   const playerPreview = preview ?? loadedPreview;
 
-  async function loadPreview(open: boolean) {
-    if (!open || !playerId || loadedPreview || isLoading.current) return;
+  async function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen || !playerId || loadedPreview || isLoading.current) return;
 
     isLoading.current = true;
     setLoadedPreview(undefined);
@@ -44,51 +46,62 @@ export function PlayerPreviewLink({
   }
 
   return (
-    <TooltipProvider delay={300}>
-      <Tooltip onOpenChange={loadPreview}>
-        <TooltipTrigger
-          aria-describedby={tooltipId}
-          aria-label={ariaLabel}
-          closeDelay={120}
-          render={<Link href={href} prefetch={false} />}
-          className={cn(
-            "decoration-muted-foreground/55 focus-visible:outline-ring w-fit rounded-sm decoration-dotted underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2",
-            className
-          )}
-        >
-          {children}
-        </TooltipTrigger>
-        <TooltipContent
-          id={tooltipId}
-          role="tooltip"
-          side="right"
-          sideOffset={8}
-          className="bg-popover text-popover-foreground ring-border [&>[data-slot=tooltip-arrow]]:bg-popover max-w-[min(17rem,calc(100vw-2rem))] rounded-lg px-3 py-2.5 shadow-md ring-1 motion-reduce:animate-none"
-        >
-          {playerPreview ? (
-            <div className="flex flex-col items-start gap-1 whitespace-normal">
-              <span
-                className={cn(
-                  "wrap-break-word",
-                  playerPreview.name ? "font-semibold" : "text-muted-foreground"
-                )}
+    <Popover open={open} onOpenChange={handleOpenChange}>
+      <PopoverTrigger
+        nativeButton={false}
+        role="link"
+        openOnHover
+        closeDelay={120}
+        aria-label={ariaLabel}
+        aria-keyshortcuts="ArrowDown"
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") {
+            event.preventDefault();
+            void handleOpenChange(true);
+          }
+        }}
+        render={<Link href={href} prefetch={false} />}
+        className={cn(
+          "focus-visible:outline-ring w-fit rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2",
+          className
+        )}
+      >
+        {children}
+      </PopoverTrigger>
+      <PopoverContent
+        aria-label="Résumé du personnage"
+        initialFocus={false}
+        onClick={(event) => event.stopPropagation()}
+        side="right"
+        sideOffset={8}
+        className="ring-border w-fit max-w-[min(17rem,calc(100vw-2rem))] px-3 py-2.5 motion-reduce:animate-none"
+      >
+        {playerPreview ? (
+          <div className="flex flex-col items-start gap-1 whitespace-normal">
+            {playerPreview.name ? (
+              <CopyButton
+                value={playerPreview.name}
+                label={`Copier le nom RP : ${playerPreview.name}`}
+                className="text-primary hover:text-primary h-auto min-w-0 justify-start px-0 py-0 text-left font-semibold whitespace-normal [&_svg]:shrink-0"
               >
-                {playerPreview.name ?? "Nom RP non renseigné"}
-              </span>
-              <span className="text-muted-foreground wrap-break-word">
-                {playerPreview.className ?? "Aucune classe attribuée"}
-              </span>
-              <span className="text-muted-foreground wrap-break-word">
-                {registrationStatusLabels[playerPreview.registrationStatus]}
-              </span>
-            </div>
-          ) : (
-            <span className="text-muted-foreground">
-              {loadedPreview === null ? "Aperçu indisponible" : "Chargement…"}
+                <span className="wrap-anywhere">{playerPreview.name}</span>
+              </CopyButton>
+            ) : (
+              <span className="text-muted-foreground">Nom RP non renseigné</span>
+            )}
+            <span className="text-muted-foreground wrap-break-word">
+              {playerPreview.className ?? "Aucune classe attribuée"}
             </span>
-          )}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+            <span className="text-muted-foreground wrap-break-word">
+              {registrationStatusLabels[playerPreview.registrationStatus]}
+            </span>
+          </div>
+        ) : (
+          <span className="text-muted-foreground">
+            {loadedPreview === null ? "Aperçu indisponible" : "Chargement…"}
+          </span>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

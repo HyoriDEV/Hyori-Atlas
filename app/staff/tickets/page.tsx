@@ -453,26 +453,27 @@ export default async function TicketsStaffListPage(props: PageProps) {
                     </TableCell>
                     <TableCell>
                       <div className="inline-flex items-center gap-2">
-                        {ticket.player.minecraftUsername ? (
-                          <SkinHead
-                            size="sm"
-                            username={ticket.player.minecraftUsername}
-                            className="shrink-0"
-                          />
-                        ) : (
-                          <Avatar size="sm" className="shrink-0">
-                            <AvatarImage
-                              src={ticket.player.discordAvatarUrl ?? undefined}
-                              alt={playerName}
-                            />
-                            <AvatarFallback>{playerName.charAt(0).toUpperCase()}</AvatarFallback>
-                          </Avatar>
-                        )}
                         <PlayerPreviewLink
                           href={ticketHref}
                           preview={getStaffPlayerPreview(ticket.player)}
-                          className="font-medium"
+                          className="inline-flex items-center gap-2 font-medium"
                         >
+                          {ticket.player.minecraftUsername ? (
+                            <SkinHead
+                              aria-hidden="true"
+                              size="sm"
+                              username={ticket.player.minecraftUsername}
+                              className="shrink-0"
+                            />
+                          ) : (
+                            <Avatar aria-hidden="true" size="sm" className="shrink-0">
+                              <AvatarImage
+                                src={ticket.player.discordAvatarUrl ?? undefined}
+                                alt=""
+                              />
+                              <AvatarFallback>{playerName.charAt(0).toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                          )}
                           {playerName}
                         </PlayerPreviewLink>
                         {otherMembersCount > 0 && (

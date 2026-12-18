@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getCurrentUser, requireActivePlayer } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import {
@@ -11,7 +12,7 @@ import {
 } from "@/lib/generated/prisma/enums";
 import { serializeConversationMessage } from "@/lib/conversation";
 import { publish } from "@/lib/services/conversation-events";
-import { canAccessConversationAsStaff } from "@/lib/ticket-access";
+import { getAccessibleStaffConversationType } from "@/lib/ticket-access";
 import {
   getEnabledPlayerServiceTypes,
   hasServiceStaffAccess,
@@ -200,7 +201,8 @@ export async function markConversationAsRead(
     return;
   }
 
-  if (!(await canAccessConversationAsStaff(user, conversationId))) return;
+  const type = await getAccessibleStaffConversationType(user, conversationId);
+  if (!type) return;
 
   const now = new Date();
   await prisma.conversationRead.upsert({
@@ -219,4 +221,10 @@ export async function markConversationAsRead(
       lastReadAt: now,
     },
   });
+
+  if (type === ConversationType.TICKET) {
+    revalidatePath("/staff/tickets");
+  } else if (type === ConversationType.SERVICE) {
+    revalidatePath("/staff/services");
+  }
 }
