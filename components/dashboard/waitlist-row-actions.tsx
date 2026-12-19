@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { acceptWaitlistPlayer, rejectWaitlistPlayer } from "@/lib/actions/waitlist-actions";
@@ -16,24 +16,31 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 type PendingAction = "accept" | "reject" | null;
 
 export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo: string }) {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [silentRejection, setSilentRejection] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const silentRejectionId = useId();
 
   function handleConfirm() {
     if (!pendingAction) return;
-    const isAccept = pendingAction === "accept";
-    const action = isAccept ? acceptWaitlistPlayer : rejectWaitlistPlayer;
     startTransition(async () => {
       try {
-        await action(userId);
-        if (isAccept) {
+        if (pendingAction === "accept") {
+          await acceptWaitlistPlayer(userId);
           toast.success(`Demande de ${pseudo} acceptée.`);
         } else {
-          toast.warning(`Demande de ${pseudo} refusée.`);
+          await rejectWaitlistPlayer(userId, silentRejection);
+          toast.warning(
+            silentRejection
+              ? `Demande de ${pseudo} refusée sans notification.`
+              : `Demande de ${pseudo} refusée.`
+          );
         }
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Une erreur est survenue.");
@@ -68,7 +75,10 @@ export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo:
 
       <AlertDialog
         open={pendingAction === "reject"}
-        onOpenChange={(open) => setPendingAction(open ? "reject" : null)}
+        onOpenChange={(open) => {
+          if (open) setSilentRejection(false);
+          setPendingAction(open ? "reject" : null);
+        }}
       >
         <AlertDialogTrigger render={<Button size="sm" variant="outline" />}>
           Refuser
@@ -80,6 +90,15 @@ export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo:
               Refuser la demande d&apos;inscription de {pseudo} ?
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={silentRejectionId}
+              checked={silentRejection}
+              onCheckedChange={setSilentRejection}
+              disabled={isPending}
+            />
+            <Label htmlFor={silentRejectionId}>Refuser sans notification</Label>
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={handleConfirm} disabled={isPending}>

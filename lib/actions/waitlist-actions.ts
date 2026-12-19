@@ -9,7 +9,6 @@ import {
   CharacterStatus,
   Gender,
   RegistrationStatus,
-  Role,
 } from "@/lib/generated/prisma/enums";
 import { waitlistRoles } from "@/lib/navigation";
 import { notifyPlayerRegistrationStatus } from "@/lib/services/discord-bot-service";
@@ -100,18 +99,14 @@ export async function acceptWaitlistPlayer(userId: string) {
   revalidatePath("/player/character-sheet");
 }
 
-export async function rejectWaitlistPlayer(userId: string) {
+export async function rejectWaitlistPlayer(userId: string, silent = false) {
   const staffUser = await requireRole(waitlistRoles);
 
-  const targetUser = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { discordId: true },
-  });
-
-  await prisma.$transaction([
+  const [targetUser] = await prisma.$transaction([
     prisma.user.update({
       where: { id: userId, registrationStatus: RegistrationStatus.WAITLIST },
       data: { registrationStatus: RegistrationStatus.REJECTED },
+      select: { discordId: true },
     }),
     prisma.registrationStatusHistory.create({
       data: {
@@ -122,7 +117,7 @@ export async function rejectWaitlistPlayer(userId: string) {
     }),
   ]);
 
-  if (targetUser?.discordId) {
+  if (silent !== true && targetUser.discordId) {
     await notifyPlayerRegistrationStatus(targetUser.discordId, RegistrationStatus.REJECTED);
   }
 
