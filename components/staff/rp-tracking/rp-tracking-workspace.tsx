@@ -10,10 +10,8 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
-import Link from "next/link";
 import {
   BookOpen,
-  ArrowSquareOut,
   Columns,
   Clock,
   Tabs as TabsIcon,
@@ -38,6 +36,7 @@ import {
 } from "@/components/player/character-switcher";
 import { MarkHandledButton } from "@/components/staff/rp-tracking/mark-handled-button";
 import { PlayerPreviewLink } from "@/components/staff/player-preview-link";
+import { ShareLinkButton } from "@/components/staff/share-link-button";
 import { MarkdownExportLink } from "@/components/markdown-export-link";
 import { sendStaffConversationMessage } from "@/lib/actions/rp-tracking-actions";
 import type { SerializedConversationMessage } from "@/lib/services/conversation-events";
@@ -279,15 +278,7 @@ export function RpTrackingWorkspace({
             {isTabsLayout ? <Columns className="size-3.5" /> : <TabsIcon className="size-3.5" />}
           </button>
 
-          {/* Lien direct Atlas */}
-          <Link
-            href={`/staff/atlas/${player.id}`}
-            className={cn(buttonVariants({ variant: "outline", size: "icon" }))}
-            title="Ouvrir la fiche Atlas"
-            aria-label="Ouvrir la fiche Atlas"
-          >
-            <ArrowSquareOut className="size-3.5" />
-          </Link>
+          <ShareLinkButton label={`Suivi RP — ${player.playerName}`} />
           <MarkdownExportLink
             kind="suivi-rp"
             id={player.id}

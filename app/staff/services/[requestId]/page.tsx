@@ -12,6 +12,7 @@ import { AtlasBackButton } from "@/components/dashboard/atlas-back-button";
 import { ConversationChat } from "@/components/conversations/conversation-chat";
 import { ServiceRequestDetails } from "@/components/services/service-request-details";
 import { ServiceRequestDetailView } from "@/components/services/service-request-detail-view";
+import { ShareLinkButton } from "@/components/staff/share-link-button";
 import { ServiceStatusActions } from "@/components/staff/services/service-status-actions";
 import { MaterialCounterEditor } from "@/components/staff/services/material-counter-editor";
 import {
@@ -75,6 +76,7 @@ export default async function ServiceRequestStaffDetailPage({
 
   const isClosed = isServiceRequestClosed(request.status);
   const assignedCounter = readServiceDetails(request.details).assignedCounter ?? null;
+  const playerName = request.player.minecraftUsername ?? request.player.discordDisplayName;
 
   return (
     <ServiceRequestDetailView
@@ -83,11 +85,14 @@ export default async function ServiceRequestStaffDetailPage({
       status={request.status}
       backLink={<AtlasBackButton href="/staff/services" />}
       actions={
-        <ServiceStatusActions
-          requestId={request.id}
-          status={request.status}
-          isAdmin={staffUser.role === Role.ADMIN}
-        />
+        <>
+          <ShareLinkButton label={`${request.title} — ${playerName}`} />
+          <ServiceStatusActions
+            requestId={request.id}
+            status={request.status}
+            isAdmin={staffUser.role === Role.ADMIN}
+          />
+        </>
       }
       details={
         <ServiceRequestDetails
