@@ -11,7 +11,10 @@ import {
   Role,
 } from "@/lib/generated/prisma/enums";
 import { whitelistRoles } from "@/lib/navigation";
-import { syncPlayerWhitelistClassRole } from "@/lib/services/discord-bot-service";
+import {
+  notifyPlayerRegistrationStatus,
+  syncPlayerWhitelistClassRole,
+} from "@/lib/services/discord-bot-service";
 import { enqueuePluginAction } from "@/lib/services/plugin-action-service";
 
 /**
@@ -19,7 +22,7 @@ import { enqueuePluginAction } from "@/lib/services/plugin-action-service";
  * If the player is connected, the plugin kicks them on its next polling cycle,
  * unless they are also in the plugin's local whitelist.
  */
-export async function revokeWhitelist(userId: string) {
+export async function revokeWhitelist(userId: string, silent = false) {
   const staffUser = await requireRole(whitelistRoles);
 
   const user = await prisma.user.findUnique({
@@ -57,6 +60,10 @@ export async function revokeWhitelist(userId: string) {
 
   if (user.discordId && sheet?.assignedClass) {
     await syncPlayerWhitelistClassRole(user.discordId, false, sheet.assignedClass);
+  }
+
+  if (silent !== true && user.discordId) {
+    await notifyPlayerRegistrationStatus(user.discordId, RegistrationStatus.WAITLIST);
   }
 
   revalidatePath("/staff/atlas");
