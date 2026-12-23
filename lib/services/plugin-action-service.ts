@@ -12,8 +12,6 @@ export interface KickActionPayload {
   cause: "WHITELIST_REVOKED";
   /** When true, the plugin skips the kick if the player is in its local whitelist. */
   unlessLocalWhitelist: boolean;
-  /** Show a generic disconnect message instead of announcing the revocation. */
-  silent?: boolean;
 }
 
 export interface SanctionActionPayload {

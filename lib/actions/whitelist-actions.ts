@@ -46,7 +46,7 @@ export async function revokeWhitelist(userId: string, silent = false) {
       await enqueuePluginAction(
         PluginActionType.KICK,
         user.minecraftUuid,
-        { cause: "WHITELIST_REVOKED", unlessLocalWhitelist: true, silent: silent === true },
+        { cause: "WHITELIST_REVOKED", unlessLocalWhitelist: true },
         tx
       );
     }
