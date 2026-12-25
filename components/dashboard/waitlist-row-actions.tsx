@@ -23,8 +23,9 @@ type PendingAction = "accept" | "reject" | null;
 
 export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo: string }) {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
-  const [silentRejection, setSilentRejection] = useState(false);
+  const [silent, setSilent] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const silentAcceptanceId = useId();
   const silentRejectionId = useId();
 
   function handleConfirm() {
@@ -32,12 +33,16 @@ export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo:
     startTransition(async () => {
       try {
         if (pendingAction === "accept") {
-          await acceptWaitlistPlayer(userId);
-          toast.success(`Demande de ${pseudo} acceptée.`);
+          await acceptWaitlistPlayer(userId, silent);
+          toast.success(
+            silent
+              ? `Demande de ${pseudo} acceptée sans notification.`
+              : `Demande de ${pseudo} acceptée.`
+          );
         } else {
-          await rejectWaitlistPlayer(userId, silentRejection);
+          await rejectWaitlistPlayer(userId, silent);
           toast.warning(
-            silentRejection
+            silent
               ? `Demande de ${pseudo} refusée sans notification.`
               : `Demande de ${pseudo} refusée.`
           );
@@ -54,7 +59,10 @@ export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo:
     <div className="flex justify-end gap-2">
       <AlertDialog
         open={pendingAction === "accept"}
-        onOpenChange={(open) => setPendingAction(open ? "accept" : null)}
+        onOpenChange={(open) => {
+          if (open) setSilent(false);
+          setPendingAction(open ? "accept" : null);
+        }}
       >
         <AlertDialogTrigger render={<Button size="sm" />}>Accepter</AlertDialogTrigger>
         <AlertDialogContent>
@@ -64,6 +72,15 @@ export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo:
               Accepter la demande d&apos;inscription de {pseudo} ?
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id={silentAcceptanceId}
+              checked={silent}
+              onCheckedChange={setSilent}
+              disabled={isPending}
+            />
+            <Label htmlFor={silentAcceptanceId}>Accepter sans notification Discord</Label>
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>Annuler</AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirm} disabled={isPending}>
@@ -76,7 +93,7 @@ export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo:
       <AlertDialog
         open={pendingAction === "reject"}
         onOpenChange={(open) => {
-          if (open) setSilentRejection(false);
+          if (open) setSilent(false);
           setPendingAction(open ? "reject" : null);
         }}
       >
@@ -93,8 +110,8 @@ export function WaitlistRowActions({ userId, pseudo }: { userId: string; pseudo:
           <div className="flex items-center gap-2">
             <Checkbox
               id={silentRejectionId}
-              checked={silentRejection}
-              onCheckedChange={setSilentRejection}
+              checked={silent}
+              onCheckedChange={setSilent}
               disabled={isPending}
             />
             <Label htmlFor={silentRejectionId}>Refuser sans notification</Label>
