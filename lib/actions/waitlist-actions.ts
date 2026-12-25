@@ -13,7 +13,7 @@ import {
 import { waitlistRoles } from "@/lib/navigation";
 import { notifyPlayerRegistrationStatus } from "@/lib/services/discord-bot-service";
 
-export async function acceptWaitlistPlayer(userId: string) {
+export async function acceptWaitlistPlayer(userId: string, silent = false) {
   const staffUser = await requireRole(waitlistRoles);
 
   const targetUser = await prisma.user.findUnique({
@@ -84,7 +84,7 @@ export async function acceptWaitlistPlayer(userId: string) {
     }
   });
 
-  if (targetUser?.discordId) {
+  if (silent !== true && targetUser?.discordId) {
     await notifyPlayerRegistrationStatus(
       targetUser.discordId,
       RegistrationStatus.WHITELIST_IN_PROGRESS
