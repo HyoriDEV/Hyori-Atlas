@@ -326,6 +326,14 @@ export const staffWaitlistItem: StaffNavItem = {
   roles: waitlistRoles,
 };
 
+export const staffInactiveWhitelistedItem: StaffNavItem = {
+  label: "Whitelistés inactifs",
+  href: "/staff/inactive-whitelisted",
+  iconKey: "users",
+  roles: staffAtlasItem.roles,
+  fullWidth: true,
+};
+
 export const staffInterviewSlotsItem: StaffNavItem = {
   label: "Créneaux d'entretien",
   href: "/staff/interview-slots",
@@ -403,6 +411,7 @@ export const staffNavItems: StaffNavItem[] = [
   staffRpGroupsItem,
   staffDistributionItem,
   staffWaitlistItem,
+  staffInactiveWhitelistedItem,
   staffInterviewSlotsItem,
   staffInterviewGuideItem,
   staffGalleryItem,
@@ -447,7 +456,12 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
       {
         title: "Admission",
         iconKey: "clock",
-        items: [staffWaitlistItem, staffInterviewSlotsItem, staffInterviewGuideItem],
+        items: [
+          staffWaitlistItem,
+          staffInactiveWhitelistedItem,
+          staffInterviewSlotsItem,
+          staffInterviewGuideItem,
+        ],
       },
       {
         title: "Contenu",
@@ -480,6 +494,7 @@ export function getStaffNavGroups(role: Role): StaffNavGroup[] {
       iconKey: "clock",
       items: [
         ...(staffWaitlistItem.roles.includes(role) ? [staffWaitlistItem] : []),
+        staffInactiveWhitelistedItem,
         staffInterviewSlotsItem,
         staffInterviewGuideItem,
       ],

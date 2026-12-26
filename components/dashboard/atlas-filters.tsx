@@ -72,6 +72,37 @@ export function AtlasFilters({
   sheetStatus?: string;
   hasActiveSort?: boolean;
 }) {
+  return (
+    <AtlasFilterToolbar
+      query={query}
+      hasActiveSort={hasActiveSort}
+      filters={[
+        { name: "status", value: status, label: "Statut d'inscription", items: statusItems },
+        {
+          name: "sheetStatus",
+          value: sheetStatus,
+          label: "Statut fiche RP",
+          items: sheetStatusItems,
+        },
+      ]}
+    />
+  );
+}
+
+export function AtlasFilterToolbar({
+  query,
+  hasActiveSort,
+  filters,
+}: {
+  query: string;
+  hasActiveSort?: boolean;
+  filters: {
+    name: string;
+    value?: string;
+    label: string;
+    items: { value: string; label: string }[];
+  }[];
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -172,45 +203,35 @@ export function AtlasFilters({
         ) : null}
       </div>
 
-      <Select
-        items={statusItems}
-        value={status ?? ALL_VALUE}
-        onValueChange={(value) => updateParams({ status: value ?? ALL_VALUE })}
-      >
-        <SelectTrigger className="w-full sm:w-52">
-          <SelectValue placeholder="Statut d'inscription">
-            {statusItems.find((item) => item.value === (status ?? ALL_VALUE))?.label ??
-              "Statut d'inscription"}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {statusItems.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select
-        items={sheetStatusItems}
-        value={sheetStatus ?? ALL_VALUE}
-        onValueChange={(value) => updateParams({ sheetStatus: value ?? ALL_VALUE })}
-      >
-        <SelectTrigger className="w-full sm:w-52">
-          <SelectValue placeholder="Statut fiche RP">
-            {sheetStatusItems.find((item) => item.value === (sheetStatus ?? ALL_VALUE))?.label ??
-              "Statut fiche RP"}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {sheetStatusItems.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
-              {item.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {filters.map((filter) => (
+        <Select
+          key={filter.name}
+          items={filter.items}
+          value={filter.value ?? ALL_VALUE}
+          onValueChange={(value) => {
+            if (debounceRef.current) {
+              clearTimeout(debounceRef.current);
+            }
+            const trimmed = queryInput.trim();
+            setLastDispatchedQuery(trimmed);
+            updateParams({ q: trimmed, [filter.name]: value ?? ALL_VALUE });
+          }}
+        >
+          <SelectTrigger className="w-full sm:w-52" aria-label={filter.label}>
+            <SelectValue placeholder={filter.label}>
+              {filter.items.find((item) => item.value === (filter.value ?? ALL_VALUE))?.label ??
+                filter.label}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {filter.items.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ))}
     </div>
   );
 }
